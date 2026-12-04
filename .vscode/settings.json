@@ -14,5 +14,20 @@
         "**/platforms/je/.gradle/**": true,
         "**/platforms/je/**/build/**": true,
         "**/platforms/be/endstone/build/**": true
+    },
+    "files.exclude": {
+        "**/build": true,
+        "**/.cache": true,
+        "**/dist": true,
+        "**/dist-release": true,
+        "**/.gradle": true,
+        "**/node_modules": true,
+    },
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
+    "explorer.fileNesting.patterns": {
+        "biome.jsonc": ".editorconfig",
+        "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, .nvmrc, lefthook.yml",
+        "README.md": "CHANGELOG.md",
     }
 }

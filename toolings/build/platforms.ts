@@ -32,21 +32,21 @@ function requireCommand(command: string, label: string, hint: string): void {
     }
 }
 
-function buildJe(): void {
+function buildJe(quiet: boolean): void {
     requireCommand(
         "java",
         "build:je",
         "请先安装 JDK 25（推荐在仓库根执行 `mise install` 后用 `mise x -- pnpm build:je`）",
     );
     const jeDir = join(ROOT, "platforms", "je");
-    run("build:je", resolveGradlew(jeDir), ["build"], {
+    run("build:je", resolveGradlew(jeDir), quiet ? ["build", "-q"] : ["build"], {
         cwd: jeDir,
         env: gradleUtf8Env(),
         shell: IS_WIN32,
     });
 }
 
-function buildEndstone(): void {
+function buildEndstone(quiet: boolean): void {
     if (!IS_WIN32) {
         console.error(
             "[build:endstone] 当前 Endstone portable 层含 Win32 进程管理实现，仅支持在 Windows 上构建（POSIX 移植未立项）。",
@@ -63,19 +63,26 @@ function buildEndstone(): void {
     // cmake/ctest 都是真实可执行文件（非 .bat），无需 shell 中介
     run("build:endstone configure", "cmake", ["--preset", "core"], { cwd: beDir });
     run("build:endstone build", "cmake", ["--build", "--preset", "core"], { cwd: beDir });
-    run("build:endstone ctest", "ctest", ["--preset", "core"], { cwd: beDir });
+    run(
+        "build:endstone ctest",
+        "ctest",
+        quiet ? ["--preset", "core", "--quiet"] : ["--preset", "core"],
+        { cwd: beDir },
+    );
 }
 
-const target = process.argv[2];
+const args = process.argv.slice(2);
+const quiet = args.includes("--quiet");
+const target = args.find((arg) => !arg.startsWith("-"));
 if (target === "je") {
-    buildJe();
+    buildJe(quiet);
 } else if (target === "endstone") {
-    buildEndstone();
+    buildEndstone(quiet);
 } else if (target === "all") {
-    buildJe();
-    buildEndstone();
+    buildJe(quiet);
+    buildEndstone(quiet);
 } else {
-    console.error("用法：node toolings/build/platforms.ts <je|endstone|all>");
+    console.error("用法：node toolings/build/platforms.ts <je|endstone|all> [--quiet]");
     process.exit(1);
 }
 console.log(`[build:platforms] 完成（${target}）`);

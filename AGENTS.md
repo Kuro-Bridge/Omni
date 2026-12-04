@@ -48,17 +48,20 @@ pnpm check:versions     # 版本对齐门禁：bridge 九点 1.0.0（含 LSE）+
 pnpm check:runtime      # 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types /
                         #   全部 setup-node 工作流 / embed.ts 不写字面量，ADR-044，已含在 pnpm check）
 pnpm fix                # biome 自动修复 + tsc
-pnpm test               # vitest run（TS 侧）
-pnpm -r build           # TS 全量构建（tsdown / esbuild）
-pnpm build:je           # Java 薄壳门禁（platforms/je gradlew build，= CI java job；跨壳经 toolings/build/platforms.ts）
+pnpm test               # vitest run（TS 侧，默认 --reporter=agent --silent=passed-only，低噪音）
+pnpm -r build           # TS 全量构建（人类使用，含产物清单）
+pnpm build:quiet        # TS 静默构建（pnpm -r --silent build:quiet，仅输出错误；已含在 pnpm check）
+pnpm build:je           # Java 薄壳门禁（platforms/je gradlew build，= CI java job；静默版 pnpm build:je:quiet）
 pnpm build:endstone     # endstone portable 构建回归（cmake+build+ctest 五目标，= CI endstone job；dll 轨道仍走手动 SOP）
-pnpm build:all          # 三侧全量构建：pnpm -r build + build:je + build:endstone
-pnpm check:all          # 全量门禁（CI 四 job 本地合体）：pnpm check + pnpm test + 平台两侧
+pnpm build:all          # 三侧全量构建：pnpm -r build + build:je + build:endstone（静默版 pnpm build:all:quiet）
+pnpm check:all          # 全量门禁（CI 四 job 本地合体）：pnpm check + pnpm test + 平台两侧（--quiet）
 pnpm build:jar          # 全链路：TS 构建 → 嵌入式打包 → gradle :paper:shadowJar → :fabric:remapJar（toolings/packaging/build-jar.ts 链式）
 pnpm build:embed        # 只跑嵌入式打包（三平台 node + napuketto 嵌包 → paper/fabric resources）
 pnpm smoke:handshake    # 原生冒烟：宿主平台二进制 --version → IPC ready → WS 握手 → 优雅关停（CI embed 矩阵同款）
 pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（toolings/packaging/release.ts；--only jar|lse|endstone 分片）
 ```
+
+> **AI 上下文节流指引**：开发期优先单包/单文件精确验证——例如 `pnpm exec vitest run bridge/core/src/__tests__/server.test.ts` 或 `pnpm --filter @kuro-bridge/bridge-core build:quiet`；`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及三项文档/版本/运行时门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。Java 侧验证优先 `pnpm build:je:quiet`。
 
 **构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `toolings/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `toolings/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
 

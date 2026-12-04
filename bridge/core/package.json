@@ -17,7 +17,8 @@
         }
     },
     "scripts": {
-        "build": "tsdown"
+        "build": "tsdown",
+        "build:quiet": "tsdown --logLevel error"
     },
     "dependencies": {
         "@kuro-bridge/protocol": "^0.4.1",
