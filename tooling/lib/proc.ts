@@ -1,5 +1,5 @@
 /**
- * toolings/lib/proc.ts —— 跨壳进程助手（toolings 编排脚本共用）
+ * tooling/lib/proc.ts —— 跨壳进程助手（tooling 编排脚本共用）
  *
  * 收敛 packaging/build-jar.ts 与 build/platforms.ts 各持一份的三件套：
  * run（子进程直通终端 + 失败即退）、resolveGradlew（wrapper 跨平台选择）、

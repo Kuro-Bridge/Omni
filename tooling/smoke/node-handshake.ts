@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * toolings/smoke/node-handshake.ts —— 内嵌运行时「原生冒烟」（CI 三平台矩阵）
+ * tooling/smoke/node-handshake.ts —— 内嵌运行时「原生冒烟」（CI 三平台矩阵）
  *
  * 为什么需要它：`pnpm check` / `gradlew test` 只能证明「构建成功、sha256 对得上」，证明不了
  * 「这份 node 二进制在这个内核上真能跑」。Linux 二进制更不可能在 Windows 开发机上验——
@@ -129,7 +129,7 @@ function prepareArtifacts(
     if (runtime === undefined) {
         throw new Error(
             `manifest 内没有 ${target}（可用：${Object.keys(manifest.runtimes).join(", ")}）——` +
-                "CI 矩阵 runner 与 toolings/runtime-manifest.json 的 targets 必须对齐",
+                "CI 矩阵 runner 与 tooling/runtime-manifest.json 的 targets 必须对齐",
         );
     }
     const binDir = join(workDir, "bin");

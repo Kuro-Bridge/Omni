@@ -1,12 +1,12 @@
 /**
- * toolings/lib/runtime.ts —— 内嵌 Node 运行时版本/目标清单读取。
+ * tooling/lib/runtime.ts —— 内嵌 Node 运行时版本/目标清单读取。
  *
- * SSOT = toolings/runtime-manifest.json：构建期（toolings/packaging/embed.ts）与门禁
- * （toolings/gates/check-runtime-versions.ts）共用同一份读数，任何一侧不再写字面量版本。
+ * SSOT = tooling/runtime-manifest.json：构建期（tooling/packaging/embed.ts）与门禁
+ * （tooling/gates/check-runtime-versions.ts）共用同一份读数，任何一侧不再写字面量版本。
  * 版本漂移的机器门禁是 check-runtime-versions（mise.toml / .nvmrc / package.json engines /
  * @types/node 主版本 / CI 五方对齐），不是人物记忆。
  *
- * 约束：零新依赖（node:fs / node:path），与 toolings 其余脚本同源。
+ * 约束：零新依赖（node:fs / node:path），与 tooling 其余脚本同源。
  */
 
 import { readFileSync } from "node:fs";
@@ -81,7 +81,7 @@ export function resolveEmbedTargets(
 
 /** 读取并校验仓库根的 runtime-manifest.json；任何形状问题都抛错（构建期宁早失败）。 */
 export function readRuntimeManifest(repoRoot: string): RuntimeManifest {
-    const path = join(repoRoot, "toolings", "runtime-manifest.json");
+    const path = join(repoRoot, "tooling", "runtime-manifest.json");
     let raw: unknown;
     try {
         raw = JSON.parse(readFileSync(path, "utf8"));

@@ -5,14 +5,14 @@
 ```
 pnpm -r build                     # bridge/core (tsdown) + bridge/embedded (esbuild) + lse 双产物
   ↓
-toolings/packaging/embed.ts       # 三平台 node + index.mjs + napuketto 嵌包 → paper/fabric resources
+tooling/packaging/embed.ts       # 三平台 node + index.mjs + napuketto 嵌包 → paper/fabric resources
   ↓
 gradlew :paper:shadowJar          # kurobridge-1.0.0.jar
   ↓
 gradlew :fabric:remapJar          # kurobridge-fabric-1.0.0.jar
 ```
 
-根命令 `pnpm build:jar` 依次执行以上四步（`toolings/packaging/build-jar.ts`）。顺序是硬约束：先有 TS 产物，才能嵌包，才能打 JAR。
+根命令 `pnpm build:jar` 依次执行以上四步（`tooling/packaging/build-jar.ts`）。顺序是硬约束：先有 TS 产物，才能嵌包，才能打 JAR。
 
 ## 产物
 
@@ -55,8 +55,8 @@ Endstone 的 dll 仍不在构建链里：`pnpm release:pack -- --only endstone` 
 
 行为：
 
-- Node 分发版本钉 **26.13.0**（Active LTS），SSOT = `toolings/runtime-manifest.json`（`embed.ts` 与 `check-runtime-versions` 门禁共读，ADR-044）；下载后对官方 `SHASUMS256.txt` 做 sha256 校验；缓存缺省 `.cache/node-dist/`。
-- Linux 归档用 `node:zlib` + 自研 tar 读取器（`toolings/packaging/tar.ts`）只取需要的条目：支持 ustar prefix、PAX `x` 扩展头、GNU `L` 长文件名，命中即返回，校验和逐块验证。零新依赖，不用 `.tar.xz`（要外部解压器且官方 tar.gz 已覆盖所需路径形态）。
+- Node 分发版本钉 **26.13.0**（Active LTS），SSOT = `tooling/runtime-manifest.json`（`embed.ts` 与 `check-runtime-versions` 门禁共读，ADR-044）；下载后对官方 `SHASUMS256.txt` 做 sha256 校验；缓存缺省 `.cache/node-dist/`。
+- Linux 归档用 `node:zlib` + 自研 tar 读取器（`tooling/packaging/tar.ts`）只取需要的条目：支持 ustar prefix、PAX `x` 扩展头、GNU `L` 长文件名，命中即返回，校验和逐块验证。零新依赖，不用 `.tar.xz`（要外部解压器且官方 tar.gz 已覆盖所需路径形态）。
 - napuketto 依赖树用 npm 安装到缓存（真实文件，非 symlink），打成单一 `napuketto.zip`；许可聚合为 `NAPUKETTO_LICENSES`。
 - 幂等：产物已存在且 sha256 一致则跳过；写盘走临时文件 + rename。
 - 切换目标会自动清理上一次的 `node*` 产物（`pruneStaleRuntimes`），Lean / Universal 来回切不会把旧二进制留在 JAR 里。
@@ -84,7 +84,7 @@ KUROBRIDGE_EMBED_TARGETS=linux-x64 pnpm build:jar    # 产物只含 linux-x64 �
 
 ## 原生冒烟（smoke:handshake）
 
-`toolings/smoke/node-handshake.ts` 在**当前宿主**上对 `embedded/` 里的那一个二进制跑最小闭环，跨平台（Windows / Linux）：
+`tooling/smoke/node-handshake.ts` 在**当前宿主**上对 `embedded/` 里的那一个二进制跑最小闭环，跨平台（Windows / Linux）：
 
 1. `node --version` 必须等于 manifest 里的版本（动态链接器、glibc 基线、可执行位的最小验证）；
 2. 拉起 `index.mjs`，等 IPC `ready` 帧（拿 `wsPort`）；
@@ -170,7 +170,7 @@ Endstone 分片不在工作流内：它依赖 windows-clang-cl 手工产出的 d
 ## 发布检查清单
 
 1. 改版本：六点同改（见 [开发指南](development.md#版本对齐)），协议升级时同步 `KurobridgeVersions.java`。
-2. 改内嵌 Node 版本：只改 `toolings/runtime-manifest.json` 的 `nodeVersion`，再按 `check-runtime-versions` 的报错把 `.nvmrc` / `mise.toml` / `engines` 同步（门禁会逐条指路）。
+2. 改内嵌 Node 版本：只改 `tooling/runtime-manifest.json` 的 `nodeVersion`，再按 `check-runtime-versions` 的报错把 `.nvmrc` / `mise.toml` / `engines` 同步（门禁会逐条指路）。
 3. `pnpm install --frozen-lockfile` 绿。
 4. `pnpm check && pnpm test` 绿。
 5. `pnpm build:all` 绿（JE + Endstone）。

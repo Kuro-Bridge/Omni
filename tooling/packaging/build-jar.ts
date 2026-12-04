@@ -1,11 +1,11 @@
 /**
- * toolings/packaging/build-jar.ts —— build:jar 全链路编排（DEBT-2，跨壳）
+ * tooling/packaging/build-jar.ts —— build:jar 全链路编排（DEBT-2，跨壳）
  *
- * 步骤：pnpm -r build（TS 产物）→ toolings/packaging/embed.ts（node.exe 等进各平台 resources，
+ * 步骤：pnpm -r build（TS 产物）→ tooling/packaging/embed.ts（node.exe 等进各平台 resources，
  * 见 embed.ts defaultEmbedTargets）→ gradle :paper:shadowJar（Paper 可分发 JAR）→
  * gradle :fabric:remapJar（Fabric mod JAR，shadow 合并 + loom 重映射）。
  * 替代 package.json 里的直排命令——原写法把 gradlew.bat 写死（M2-03），POSIX 贡献者不可用；
- * wrapper 选择 / UTF-8 注入 / 失败即退经 toolings/lib/proc.ts 共享（与 build/platforms.ts
+ * wrapper 选择 / UTF-8 注入 / 失败即退经 tooling/lib/proc.ts 共享（与 build/platforms.ts
  * 同源，此前两处各持一份）。
  *
  * 约束：零新依赖（node:child_process）；gradle 输出走 stdio inherit（MVP1-NOTES M-18：
@@ -23,8 +23,8 @@ const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 // 1) TS 全量构建（pnpm 在 Windows 是 .cmd，须经 shell 解析）
 run("TS 构建", "pnpm", ["-r", "build"], { cwd: ROOT, shell: IS_WIN32 });
 
-// 2) 嵌入式打包（Node 原生 TS 剥离直接执行 toolings/packaging/embed.ts）
-run("embed 打包", process.execPath, [join(ROOT, "toolings", "packaging", "embed.ts")], {
+// 2) 嵌入式打包（Node 原生 TS 剥离直接执行 tooling/packaging/embed.ts）
+run("embed 打包", process.execPath, [join(ROOT, "tooling", "packaging", "embed.ts")], {
     cwd: ROOT,
 });
 

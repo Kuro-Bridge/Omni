@@ -1,6 +1,7 @@
 
 *.test.ts linguist-detectable=false
 
+tooling/** linguist-detectable=false
 
 # 行尾统一 LF（2026-08-07）：biome 强制 LF（space+4/LF），Windows 下
 # core.autocrlf 会把 checkout 转 CRLF 导致 biome check 全文件报错。

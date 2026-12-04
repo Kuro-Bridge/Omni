@@ -30,7 +30,7 @@ import { NodeWsServer } from "./ws-server.js";
 /**
  * kurobridge 版本（hello_ack 上报唯一取值点）。
  * 与 platforms/be/lse/package.json / manifest.json 版本联动（当前 1.0.0；
- * 由 toolings/gates/check-versions.ts 门禁机械对齐）。
+ * 由 tooling/gates/check-versions.ts 门禁机械对齐）。
  */
 const BRIDGE_VERSION = "1.0.0";
 

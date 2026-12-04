@@ -1,5 +1,5 @@
 /**
- * toolings/build/platforms.ts —— 平台侧构建统一入口（跨壳）
+ * tooling/build/platforms.ts —— 平台侧构建统一入口（跨壳）
  *
  * 背景：三侧构建此前只有 TS 侧有根级入口（pnpm -r build / pnpm check）；Java 侧要手动
  * cd platforms/je 跑 gradlew，C++ 侧（endstone）更是只有 CI 里三条裸命令。本脚本把平台
@@ -11,7 +11,7 @@
  *              windows-clang-cl 仍是手动 SOP，见 platforms/be/endstone/readme.md）
  *   all      → je + endstone（TS 侧不在此重复：pnpm -r build / pnpm check 已覆盖）
  *
- * 约束：零新依赖；gradle 侧复用 toolings/lib/proc.ts（wrapper 选择与 UTF-8 注入与
+ * 约束：零新依赖；gradle 侧复用 tooling/lib/proc.ts（wrapper 选择与 UTF-8 注入与
  * build-jar.ts 同源）。ctest 集成目标缺 node.exe 时自跳过（endstone readme 语义）。
  *
  * 用法：pnpm build:je | pnpm build:endstone | pnpm build:all（仓库根）
@@ -82,7 +82,7 @@ if (target === "je") {
     buildJe(quiet);
     buildEndstone(quiet);
 } else {
-    console.error("用法：node toolings/build/platforms.ts <je|endstone|all> [--quiet]");
+    console.error("用法：node tooling/build/platforms.ts <je|endstone|all> [--quiet]");
     process.exit(1);
 }
 console.log(`[build:platforms] 完成（${target}）`);

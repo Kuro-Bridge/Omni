@@ -22,10 +22,10 @@
       - any-glob-to-any-file:
           - "platforms/**"
 
-"module: toolings":
+"module: tooling":
   - changed-files:
       - any-glob-to-any-file:
-          - "toolings/**"
+          - "tooling/**"
 
 "platform: paper":
   - changed-files:

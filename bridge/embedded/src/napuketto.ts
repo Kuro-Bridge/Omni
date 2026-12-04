@@ -31,7 +31,7 @@ import type { Readable } from "node:stream";
 
 import type { KurobridgeConfig, Logger } from "@kuro-bridge/bridge-core";
 
-/** CLI 嵌包在 bin 目录下的固定布局（toolings/packaging/embed.ts 产 zip、:core EmbeddedRuntime 解压共同约定） */
+/** CLI 嵌包在 bin 目录下的固定布局（tooling/packaging/embed.ts 产 zip、:core EmbeddedRuntime 解压共同约定） */
 const CLI_ENTRY_PARTS = ["napuketto", "node_modules", "@napuketto", "cli", "dist", "index.mjs"];
 /** CLI npm 包清单（版本探测用，内联注入能力门槛） */
 const CLI_PACKAGE_JSON_PARTS = ["napuketto", "node_modules", "@napuketto", "cli", "package.json"];

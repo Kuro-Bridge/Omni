@@ -40,7 +40,7 @@ dependencies {
     implementation(libs.jackson.databind)
 }
 
-// 共享嵌入式运行时 staging 目录（SSOT = 仓库根 .cache/embedded-stage/，由 toolings/packaging/embed.ts 产出）
+// 共享嵌入式运行时 staging 目录（SSOT = 仓库根 .cache/embedded-stage/，由 tooling/packaging/embed.ts 产出）
 val embeddedStageDir = rootProject.projectDir.parentFile.parentFile.resolve(".cache/embedded-stage")
 val requireEmbedded =
     providers.gradleProperty("kurobridge.requireEmbedded").map { it.toBoolean() }.orElse(false)
@@ -63,7 +63,7 @@ val verifyEmbeddedStage = tasks.register("verifyEmbeddedStage") {
     }
 }
 
-// 全链路构建（AGENTS.md 构建顺序）：TS 构建 → 嵌入式打包（toolings/packaging/embed.ts）→ shadowJar
+// 全链路构建（AGENTS.md 构建顺序）：TS 构建 → 嵌入式打包（tooling/packaging/embed.ts）→ shadowJar
 tasks.shadowJar {
     archiveFileName.set("kurobridge-${project.version}.jar")
     archiveClassifier.set("")

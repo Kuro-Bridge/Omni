@@ -22,7 +22,7 @@ pnpm test         # vitest
 | 命令 | 作用 |
 | --- | --- |
 | `pnpm check` | `pnpm -r build` → `biome check .` → 根 `tsc --noEmit` → LSE `tsc --noEmit` → docs 两门禁 → 版本对齐 → 内嵌 Node 版本七点 |
-| `pnpm test` | vitest（bridge/*、platforms/be/*、toolings/**） |
+| `pnpm test` | vitest（bridge/*、platforms/be/*、tooling/**） |
 | `pnpm fix` | biome 自动修复 + 根 tsc |
 | `pnpm build` | `pnpm -r build`（core / embedded / lse） |
 | `pnpm build:je` | `gradlew build`（编译 + Spotless + JUnit） |
@@ -58,15 +58,15 @@ LSE 的 `manifest.json`（`version` 为字符串）/ `BRIDGE_VERSION` 与 Endsto
 
 ### 内嵌 Node 版本（七点）
 
-SSOT = `toolings/runtime-manifest.json` 的 `nodeVersion`（当前 `26.13.0`，ADR-044）。升级只改这一处，`pnpm check:runtime` 会逐条指出其余各点：
+SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（当前 `26.13.0`，ADR-044）。升级只改这一处，`pnpm check:runtime` 会逐条指出其余各点：
 
-1. `toolings/runtime-manifest.json`（唯一来源；必须精确 semver）
+1. `tooling/runtime-manifest.json`（唯一来源；必须精确 semver）
 2. `mise.toml` 的 `node`（精确版本，不接受 `"26"` 浮动）
 3. `.nvmrc`（CI 的 `node-version-file` 读数）
 4. 根 `package.json` 的 `engines.node`（`>=<version>`）
 5. 根 `@types/node` 与 `platforms/be/lse` 的 `@types/node` 主版本
 6. `.github/workflows/*.yml` 中凡用 `setup-node` 的都必须读 `.nvmrc`（禁止硬编码 `node-version:`）
-7. `toolings/packaging/embed.ts` 必须经 `readRuntimeManifest` 取版本（不许回写字面量）
+7. `tooling/packaging/embed.ts` 必须经 `readRuntimeManifest` 取版本（不许回写字面量）
 
 换 Node 版本后还要重跑 `pnpm build:jar`（三平台二进制与 sha256 全变），并至少在一个非 Windows 平台跑 `pnpm smoke:handshake`。
 

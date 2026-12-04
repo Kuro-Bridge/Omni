@@ -47,8 +47,8 @@
         "bridge/*/src",
         // 开发/沙盒用 stub 协议端（node 直接跑 peer.ts）
         "bridge/*/stub",
-        // toolings 全部 TS 脚本与单测（含 gates / build / packaging / paper）
-        "toolings/**/*.ts",
+        // tooling 全部 TS 脚本与单测（含 gates / build / packaging / paper）
+        "tooling/**/*.ts",
         // Endstone C++ 集成测试的 Node 桩
         "platforms/be/endstone/tests/fixtures/*.ts",
         "vitest.config.ts"

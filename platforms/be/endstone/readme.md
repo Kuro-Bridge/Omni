@@ -32,7 +32,7 @@ Release/RelWithDebInfo（`endstone.hpp` 对 MSVC Debug 有静态断言）。
 3. **预置 `<BDS 根>/plugins/kurobridge/bin/`**（四件）：`node.exe`、`index.mjs`（bridge/embedded
    的 esbuild 产物）、`NODE_LICENSE`、`manifest.json`。清单契约与 paper 一致（见
    [构建与发布](../../../docs/guides/build.md) 的嵌入式打包节；产物来自
-   `toolings/packaging` embed 链）。endstone target 接入 embed 链是 **R3 接管点**，当前手动拷。
+   `tooling/packaging` embed 链）。endstone target 接入 embed 链是 **R3 接管点**，当前手动拷。
    开发覆盖：设 `KUROBRIDGE_NODE` / `KUROBRIDGE_BUNDLE` 环境变量可指向任意 node + bundle
    （与 Java 侧同语义）。
 4. **预置 `<BDS 根>/plugins/kurobridge/config.jsonc`**（可省略：首启缺失时 node 侧自动生成
@@ -68,4 +68,4 @@ tests/                # 5 个测试目标（json/ipc_frame/supervisor/node_ipc/n
 
 - Endstone C++ API v0.11（构建期 CMake FetchContent；运行期 endstone 服务端，版本须一致）。
 - expected-lite v0.8.0（endstone SDK 唯一头依赖，FetchContent 自拉）。
-- 内嵌 Node 运行时（MIT，`toolings/packaging` 产物，bin/ 预置，非 dll 内嵌——R3）。
+- 内嵌 Node 运行时（MIT，`tooling/packaging` 产物，bin/ 预置，非 dll 内嵌——R3）。

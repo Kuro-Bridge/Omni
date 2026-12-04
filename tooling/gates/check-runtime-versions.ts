@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 运行时版本对齐门禁（与 check-versions.ts 同族：单点常量 + 机械对齐）。
 //
-// SSOT = toolings/runtime-manifest.json 的 nodeVersion。以下各点必须一致，任何一处漂移即 exit 1：
-//   1) toolings/runtime-manifest.json        （期望来源）
+// SSOT = tooling/runtime-manifest.json 的 nodeVersion。以下各点必须一致，任何一处漂移即 exit 1：
+//   1) tooling/runtime-manifest.json        （期望来源）
 //   2) mise.toml [tools].node                （团队环境；必须是精确版本，不接受 "26" 浮动）
 //   3) .nvmrc                                （actions/setup-node 的 node-version-file 读数）
 //   4) package.json engines.node             （包元数据：>=<version>）
@@ -10,7 +10,7 @@
 //      的 API 才会在 tsc 阶段报错，而不是线上运行时才炸）
 //   6) .github/workflows/*.yml              （凡用 setup-node 都经 node-version-file 读 .nvmrc；
 //      禁止任何一处硬编码 `node-version:`——新增工作流最容易偷偷引入第二版本点）
-//   7) toolings/packaging/embed.ts           （必须读 SSOT，不得回写字面量版本）
+//   7) tooling/packaging/embed.ts           （必须读 SSOT，不得回写字面量版本）
 //
 // 零依赖：只读文本 + 正则（不引 TOML/YAML 解析器，与本仓 gates 的既有取数风格一致）。
 import { readdirSync, readFileSync } from "node:fs";
@@ -111,18 +111,18 @@ if (setupNodeWorkflows === 0) {
 }
 
 // 7) 构建脚本必须读 runtime-manifest，不得再写字面量版本（白盒防回退）
-const embedSource = readText("toolings/packaging/embed.ts");
+const embedSource = readText("tooling/packaging/embed.ts");
 if (!embedSource.includes("readRuntimeManifest")) {
-    fail("toolings/packaging/embed.ts 未引用 readRuntimeManifest（版本 SSOT 被绕开）");
+    fail("tooling/packaging/embed.ts 未引用 readRuntimeManifest（版本 SSOT 被绕开）");
 }
 const hardcoded = firstMatch(embedSource, /NODE_VERSION = "([0-9][^"]*)"/);
 if (hardcoded !== undefined) {
-    fail(`toolings/packaging/embed.ts 仍写字面量版本 NODE_VERSION = "${hardcoded}"`);
+    fail(`tooling/packaging/embed.ts 仍写字面量版本 NODE_VERSION = "${hardcoded}"`);
 }
 
 if (failures.length > 0) {
     console.error(
-        "[check-runtime-versions] 运行时版本不一致（SSOT = toolings/runtime-manifest.json）：",
+        "[check-runtime-versions] 运行时版本不一致（SSOT = tooling/runtime-manifest.json）：",
     );
     for (const failure of failures) {
         console.error(`  - ${failure}`);

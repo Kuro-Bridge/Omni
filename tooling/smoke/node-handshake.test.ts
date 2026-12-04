@@ -1,5 +1,5 @@
 /**
- * toolings/smoke/node-handshake 的纯函数单测。
+ * tooling/smoke/node-handshake 的纯函数单测。
  *
  * 只测「不需要真机」的部分：平台键映射（Darwin 曾被 contains("win") 误判成 Windows，
  * 这条断言是那个 bug 的回归锁）、帧解析与日志尾部截取。真机闭环本身由 CI 矩阵跑

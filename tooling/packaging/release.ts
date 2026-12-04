@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * toolings/packaging/release.ts —— 发布产物收拢（ADR-042）
+ * tooling/packaging/release.ts —— 发布产物收拢（ADR-042）
  *
  * 前置（本脚本不替你构建）：
  *   pnpm build:jar                  → Paper shadowJar + Fabric remapJar + embedded 资源
@@ -72,7 +72,7 @@ function runtimeEntries(manifest: EmbeddedManifest): string[] {
     return Object.values(manifest.runtimes).map((runtime) => `embedded/${runtime.file}`);
 }
 
-/** embedded/manifest.json 的形状（toolings/packaging/embed.ts 产出的 v2） */
+/** embedded/manifest.json 的形状（tooling/packaging/embed.ts 产出的 v2） */
 interface EmbeddedManifest {
     readonly schemaVersion: number;
     readonly nodeVersion: string;

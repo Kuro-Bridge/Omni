@@ -86,7 +86,7 @@
 |---|---|---|
 | R1 | dll 构建/CI 不接（任务书既定）；endstone 面源码仅头文件语法验证 | §4 解锁后首编；CI 接线留给后续线 |
 | R2 | status 帧 `tps` 字段：v1 固定上报 `0.0`（schema 允许 nonneg，诚实降级），`onlinePlayers`/`uptimeSeconds` 真值 | **补强（块 C2 语法验证时发现）**：v0.11.11 `server.h` 已有 `getCurrentTicksPerSecond`/`getAverageTicksPerSecond`——接管时优先核实该 API 语义（采样口径/更新频率）后接真值，退路才是仿 fabric TickRateSampler 自测采样 |
-| R3 | 「运行期发现拷贝」只做**发现+降级**：dll 不内嵌 node.exe（endstone 无资源解包机制），bin/ 预置靠真机 SOP 手动清单；bin/ 缺失 → SEVERE 日志 + 插件保持加载不崩服 | 未来打包线（wrapper.node 类闭源件分发 / embed targets 增 endstone，属 toolings 领地） |
+| R3 | 「运行期发现拷贝」只做**发现+降级**：dll 不内嵌 node.exe（endstone 无资源解包机制），bin/ 预置靠真机 SOP 手动清单；bin/ 缺失 → SEVERE 日志 + 插件保持加载不崩服 | 未来打包线（wrapper.node 类闭源件分发 / embed targets 增 endstone，属 tooling 领地） |
 | R4 | JSON 解析为按协议面定制的最小实现（扁平对象 + `string[]`；深层嵌套/重复键末者胜对齐 `JSON.parse`），不做通用 JSON 库 | 若协议面未来出现富结构，引入 nlohmann/single-header 并全量回归 |
 | R5 | 自定义命令面（Java `/kurobridge send|reload|qr` 等价物）不做 | 后续线；codec 已预留 `config_reload` 等出帧能力 |
 | R6 | 进程管道继承用 `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 精确限定三个管端（防 node 孙进程 napuketto 泄漏句柄挂住 stdout EOF 语义）——若真机暴露其他句柄泄漏面再补 | 真机联调线 |
@@ -101,7 +101,7 @@
 
 1. §4 工具链解锁（clang-cl）→ `cmake --preset windows-clang-cl` 构建出 `endstone_kurobridge.dll`。
 2. endstone 服务端：GitHub release 下载 `endstone-0.11.11-windows-x86_64.zip`（插件 API 版本必须与构建时 `ENDSTONE_API_VERSION` 一致）。
-3. 预置 `<BDS 根>/plugins/kurobridge/bin/`：`node.exe`、`index.mjs`（bridge/embedded esbuild 产物）、`NODE_LICENSE`、`manifest.json`（清单契约与 paper 一致，见 [构建与发布](../../../../docs/guides/build.md) 的嵌入式打包节；产物可复用 `toolings/packaging` 输出，embed targets 增 endstone 属 R3 接管点）。
+3. 预置 `<BDS 根>/plugins/kurobridge/bin/`：`node.exe`、`index.mjs`（bridge/embedded esbuild 产物）、`NODE_LICENSE`、`manifest.json`（清单契约与 paper 一致，见 [构建与发布](../../../../docs/guides/build.md) 的嵌入式打包节；产物可复用 `tooling/packaging` 输出，embed targets 增 endstone 属 R3 接管点）。
 4. `plugins/kurobridge/config.jsonc` 按 token 契约预置（可省略：缺失时 node 首启生成带注释模板 + 随机 token；cwd=BDS 根，node 侧按 cwd 定位）。
 5. dll 放入 `<BDS 根>/plugins/`，启动 endstone 服务端，核对：插件加载日志 → `[NodeIpc][INFO]` 拉起 → `[KuroBridge][node][info]` ready（含 wsPort）→ 四事件触发出现 `game_chat/player_join/player_quit/player_death` 出帧。
 6. 关停语义验证：停服 → shutdown 帧 + stdin EOF 双路径收敛、node 退出码 0、`plugins/kurobridge/node.pid` 被清理。

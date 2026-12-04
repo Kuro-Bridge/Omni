@@ -31,5 +31,5 @@ src/
 ## 构建与测试
 
 - 构建：esbuild 单文件 ESM → `dist/index.mjs`（带 `createRequire` banner）。
-- 打包：`toolings/packaging/embed.ts` 把产物与 node.exe / napuketto zip 写入 JE 各模块 resources。
+- 打包：`tooling/packaging/embed.ts` 把产物与 node.exe / napuketto zip 写入 JE 各模块 resources。
 - 测试：vitest（`logger` / `napuketto` / `qr-watcher` / `ws-server`），不发真实网络与真实进程。

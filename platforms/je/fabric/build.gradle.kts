@@ -34,7 +34,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// 共享嵌入式运行时 staging 目录（SSOT = 仓库根 .cache/embedded-stage/，由 toolings/packaging/embed.ts 产出）
+// 共享嵌入式运行时 staging 目录（SSOT = 仓库根 .cache/embedded-stage/，由 tooling/packaging/embed.ts 产出）
 val embeddedStageDir = rootProject.projectDir.parentFile.parentFile.resolve(".cache/embedded-stage")
 val requireEmbedded =
     providers.gradleProperty("kurobridge.requireEmbedded").map { it.toBoolean() }.orElse(false)

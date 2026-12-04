@@ -1,27 +1,27 @@
 /**
- * toolings/packaging/embed.ts —— 嵌入式打包工具（MVP 阶段二；MVP-4 扩展 napuketto 嵌包）
+ * tooling/packaging/embed.ts —— 嵌入式打包工具（MVP 阶段二；MVP-4 扩展 napuketto 嵌包）
  *
- * 职责：按 toolings/runtime-manifest.json 的目标清单下载/校验 node 官方 dist → 每平台只取
+ * 职责：按 tooling/runtime-manifest.json 的目标清单下载/校验 node 官方 dist → 每平台只取
  * 一个 node 二进制（+ 一份共用 LICENSE），连同 bridge/embedded/dist/index.mjs 产出到仓库共享
- * staging 目录 `.cache/embedded-stage/`（SSOT 见 toolings/lib/runtime.ts defaultEmbedStageDir；
+ * staging 目录 `.cache/embedded-stage/`（SSOT 见 tooling/lib/runtime.ts defaultEmbedStageDir；
  * Paper / Fabric Gradle、release.ts 与 smoke 脚本统一只读消费；产物契约 = :core EmbeddedRuntime
  * 消费的 manifest.json v2：shared / runtimes 两段）。
  * MVP-4（ADR-029）：另收集 @napuketto/cli 依赖树（npm 安装到缓存，真实文件非 symlink）→
  * 单一 zip 资源 napuketto.zip + 许可聚合 NAPUKETTO_LICENSES → 进 manifest 的 napukettoZip。
  *
- * - 只用 Node 内置依赖（zip 用自带最小 reader；Linux 的 tar.gz 用 toolings/packaging/tar.ts）；
+ * - 只用 Node 内置依赖（zip 用自带最小 reader；Linux 的 tar.gz 用 tooling/packaging/tar.ts）；
  *   Node ≥ 23.6 原生 TS 剥离直接执行（pnpm build:jar 接线，无需编译）。
  * - 幂等：产物已存在且 sha256 一致则跳过；写盘 tmp + rename 原子替换。
  * - zip 有本地缓存（缺省 <仓库根>/.cache/node-dist/，gitignored）；镜像与缓存可经环境变量
  *   覆盖：KUROBRIDGE_NODE_DIST_BASE（默认 https://nodejs.org/dist）、KUROBRIDGE_NODE_CACHE_DIR、
  *   KUROBRIDGE_NPM_REGISTRY（napuketto 安装镜像，网络敏感时切 npmmirror）。
  *   换镜像不改校验逻辑（sha256 仍对官方 SHASUMS256.txt）。
- * - node 版本与默认目标清单钉在 toolings/runtime-manifest.json（SSOT 单一来源）；
+ * - node 版本与默认目标清单钉在 tooling/runtime-manifest.json（SSOT 单一来源）；
  *   KUROBRIDGE_EMBED_TARGETS 可覆盖目标（Lean JAR / 本地快构建），合法性仍由 runtime.ts 校验。
  * - 红线：napuketto.zip 只含 npm 发布物（MIT 及其许可注记的资产）；wrapper.node / QQ
  *   安装包等腾讯二进制绝不出现（napuketto 运行期自取）。
  *
- * 用法（仓库根，pnpm -r build 之后）：node toolings/packaging/embed.ts
+ * 用法（仓库根，pnpm -r build 之后）：node tooling/packaging/embed.ts
  */
 
 import { spawnSync } from "node:child_process";
@@ -39,7 +39,7 @@ import { extractTarGzEntry } from "./tar.ts";
 const REPO_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 /**
- * 版本 SSOT = toolings/runtime-manifest.json（本文件不再写字面量版本；门禁
+ * 版本 SSOT = tooling/runtime-manifest.json（本文件不再写字面量版本；门禁
  * check-runtime-versions 对齐全仓 mise / .nvmrc / engines / @types/node / CI）。
  * 导出供测试对齐。
  */

@@ -11,7 +11,7 @@ import java.util.TreeSet;
  * 运行期平台键：把 JVM 的 {@code os.name}/{@code os.arch} 归一成
  * {@code win-x64 / win-arm64 / linux-x64 / linux-arm64}。
  *
- * <p>键必须与构建期 {@code toolings/packaging/embed.ts} 的 targets、
+ * <p>键必须与构建期 {@code tooling/packaging/embed.ts} 的 targets、
  * {@code runtime-manifest.json} 的 targets 以及 {@code manifest.json} 的 {@code runtimes}
  * 完全一致——三处同时扩，别单边改。
  *

@@ -93,9 +93,9 @@
 - napuketto 已消费 0.2.0（ADR-039）：宿主 env 钉 single-line + 关 banner，关停改停止哨兵优先（`<数据根>/napuketto.stop`）、树杀 10s 兜底，哨兵路径展示 exit 0；上游默认级别重分配后校准/接收/mmkv 噪音在源头即 debug，宿主侧降噪层保留为防御。协议面零变化（`kurobridge-ws.v1` / 0.4.0），自报身份 `napukettoqq/0.4.0`。
 - 配置面 JSONC 化（ADR-040）：`jsonc.ts` 剥离器与 `config.jsonc` 注释模板在 `bridge/core`，embedded 与 LSE 共用；首启随机 token 落地，旧 `config.json` 回退路径有单测与集成测试覆盖。
 - embedded onboarding 闭环（ADR-041）：qq/logLevel 上浮、按 CLI 版本内联注入/旧版回退、exit 0/1/2 契约、看护器 blocked-on-config（exit 2 不重启）、NodeIpc EOF 竞态修复与观察到退出即清 pid 文件；paper/fabric/lse 命令文案区分「配置未就绪」与「反复崩溃」。
-- 内嵌 Node 版本收敛（ADR-044）：钉 `26.13.0`（Active LTS），SSOT = `toolings/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / `@types/node` / CI 七点由 `check-runtime-versions` 门禁强制；`embed.ts` 不再写死版本字符串。
+- 内嵌 Node 版本收敛（ADR-044）：钉 `26.13.0`（Active LTS），SSOT = `tooling/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / `@types/node` / CI 七点由 `check-runtime-versions` 门禁强制；`embed.ts` 不再写死版本字符串。
 - 三平台单 JAR（ADR-045）：embedded 清单 v2（`shared` + `runtimes`），运行期只解当前平台二进制；`KUROBRIDGE_EMBED_TARGETS` 支持 Lean 单平台构建且清理过期产物；Linux 归档用零依赖 tar.gz 读取器（PAX / GNU LongName / 校验和）。
-- Linux 原生部署（ADR-046）：`PlatformKey` 平台检测、POSIX 幂等 `+x`、`NodeRuntimeProbe`（`node --version` 预检 + glibc/`GLIBCXX` 识别 + PATH 回退不崩服）、CI 三平台原生冒烟矩阵（`toolings/smoke/node-handshake.ts`）。
+- Linux 原生部署（ADR-046）：`PlatformKey` 平台检测、POSIX 幂等 `+x`、`NodeRuntimeProbe`（`node --version` 预检 + glibc/`GLIBCXX` 识别 + PATH 回退不崩服）、CI 三平台原生冒烟矩阵（`tooling/smoke/node-handshake.ts`）。
 - 运行时与协议端更新（ADR-047）：内嵌 Node 降级至 `24.23.0`（Krypton LTS，七点门禁全对齐）；`@napuketto/cli` 升级至 `0.15.10`，修正 `NAPUKETTO_DATA` / `NAPUKETTO_CONFIG_JSON` / `NAPUKETTO_CONFIG` 环境变量名正式启用内联注入，并放开 `isNapukettoRuntimeSupported()` 支持 Windows 与 Linux。
 
 ## 下一步优先级

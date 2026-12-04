@@ -55,15 +55,15 @@ pnpm build:je           # Java 薄壳门禁（platforms/je gradlew build，= CI 
 pnpm build:endstone     # endstone portable 构建回归（cmake+build+ctest 五目标，= CI endstone job；dll 轨道仍走手动 SOP）
 pnpm build:all          # 三侧全量构建：pnpm -r build + build:je + build:endstone（静默版 pnpm build:all:quiet）
 pnpm check:all          # 全量门禁（CI 四 job 本地合体）：pnpm check + pnpm test + 平台两侧（--quiet）
-pnpm build:jar          # 全链路：TS 构建 → 嵌入式打包 → gradle :paper:shadowJar → :fabric:remapJar（toolings/packaging/build-jar.ts 链式）
+pnpm build:jar          # 全链路：TS 构建 → 嵌入式打包 → gradle :paper:shadowJar → :fabric:remapJar（tooling/packaging/build-jar.ts 链式）
 pnpm build:embed        # 只跑嵌入式打包（三平台 node + napuketto 嵌包 → paper/fabric resources）
 pnpm smoke:handshake    # 原生冒烟：宿主平台二进制 --version → IPC ready → WS 握手 → 优雅关停（CI embed 矩阵同款）
-pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（toolings/packaging/release.ts；--only jar|lse|endstone 分片）
+pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（tooling/packaging/release.ts；--only jar|lse|endstone 分片）
 ```
 
 > **AI 上下文节流指引**：开发期优先单包/单文件精确验证——例如 `pnpm exec vitest run bridge/core/src/__tests__/server.test.ts` 或 `pnpm --filter @kuro-bridge/bridge-core build:quiet`；`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及三项文档/版本/运行时门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。Java 侧验证优先 `pnpm build:je:quiet`。
 
-**构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `toolings/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `toolings/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
+**构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `tooling/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `tooling/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
 
 **CI（ADR-032，结构经 ADR-035 结论 4 简化，ADR-046 增 embed 冒烟）**：`.github/workflows/ci.yml` 四 job——ts job 只检出本仓，跑 `pnpm check && pnpm test`（check 链自含 build 首环，与本地 pre-commit 同构；lefthook 串行 check → test，ADR-035）；java job 经 mise 提供 JDK 25 跑 `gradlew build`；endstone job 于 windows runner 跑 portable 层 `cmake --preset core && cmake --build --preset core && ctest --preset core`（本地等价 = `pnpm build:endstone`）；embed job 三平台矩阵（ubuntu / ubuntu-24.04-arm / windows）各嵌本平台目标后跑 `pnpm smoke:handshake`（本地等价 = `KUROBRIDGE_EMBED_TARGETS=<平台> pnpm build:embed && pnpm smoke:handshake`）。push main / PR 触发。发布走 `.github/workflows/release.yml`（tag `v*` 触发，分片构建 + 重算 SHA256SUMS）。
 
@@ -89,6 +89,6 @@ pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone z
 
 ## 环境
 
-- Node.js 24.23.0（Krypton LTS；版本 SSOT = `toolings/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / CI 由 `check-runtime-versions` 门禁对齐，ADR-044 / ADR-047）；ESM，`"type": "module"`；TypeScript `NodeNext` 解析；包名统一 `@kuro-bridge/*`（`platforms/be/lse` 根包 `kurobridge` 无 scope）。
+- Node.js 24.23.0（Krypton LTS；版本 SSOT = `tooling/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / CI 由 `check-runtime-versions` 门禁对齐，ADR-044 / ADR-047）；ESM，`"type": "module"`；TypeScript `NodeNext` 解析；包名统一 `@kuro-bridge/*`（`platforms/be/lse` 根包 `kurobridge` 无 scope）。
 - Java 25 工具链 + Gradle 9.7（`platforms/je`，mise 统一版本；**gradlew.bat 日常构建**，mise 的 gradle 仅一次性生成 wrapper）；**`:core`/`:paper` 字节码 `--release 8`（ADR-038 universal：1.12.2 ~ 26.3 单 jar）**，`:fabric` 保持 release 21（MC 1.21.4 运行时基线，ADR-015）。
 - LSE（`platforms/be`）使用官方 TS 声明（原 npm 包 `@levimc-lse/types` 已从 registry 下架，改用仓内 vendor 副本 `platforms/be/lse/vendor/lse-types/`），编译为 JS 后由 LeviLamina 加载。

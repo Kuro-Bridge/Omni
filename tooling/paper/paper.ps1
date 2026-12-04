@@ -1,6 +1,6 @@
-﻿# 沙盒 Paper 单一入口：start|stop|cmd|qr 四个子命令的路由层（原 paper-start|stop|cmd|qr.cmd
+# 沙盒 Paper 单一入口：start|stop|cmd|qr 四个子命令的路由层（原 paper-start|stop|cmd|qr.cmd
 # 四个壳合一，样板只写一次）。
-# 用法（仓库任意位置）：toolings\paper\paper.cmd <子命令> [参数...]
+# 用法（仓库任意位置）：tooling\paper\paper.cmd <子命令> [参数...]
 #   start            启动沙盒 Paper（实现在 paper-start.sh）
 #   stop             优雅停服，120s 超时强杀（实现在 paper-stop.sh）
 #   cmd <命令...>    转发控制台命令并回显响应（实现在 paper-cmd.ps1）
@@ -20,7 +20,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $usage = @"
-用法：toolings\paper\paper.cmd <start|stop|cmd|qr> [参数...]
+用法：tooling\paper\paper.cmd <start|stop|cmd|qr> [参数...]
   start          启动沙盒 Paper（paper-start.sh，经 Git Bash）
   stop           优雅停服（paper-stop.sh，经 Git Bash）
   cmd <命令...>  转发控制台命令并回显（paper-cmd.ps1）
@@ -53,7 +53,7 @@ $bash = @(
     "$env:ProgramFiles\Git\usr\bin\bash.exe"
 ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $bash) {
-    Write-Output "[paper] 未找到 Git Bash；请手动运行：bash toolings/paper/$target"
+    Write-Output "[paper] 未找到 Git Bash；请手动运行：bash tooling/paper/$target"
     exit 1
 }
 # Windows PowerShell 5.1 按控制台代码页（中文系统默认 GBK）解码原生子进程输出再转码，

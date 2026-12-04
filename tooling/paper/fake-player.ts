@@ -1,5 +1,5 @@
 /**
- * toolings/paper/fake-player.ts —— 离线模式假人（DEBT-1 阶段 5 沙盒验收测试资产，零依赖）
+ * tooling/paper/fake-player.ts —— 离线模式假人（DEBT-1 阶段 5 沙盒验收测试资产，零依赖）
  *
  * 用最小 MC Java 协议（1.21.4 = protocol 769，online-mode=false 免加密）实现：
  * 登录 → configuration 应答（finish_configuration ack / keepalive / known packs）→
@@ -8,7 +8,7 @@
  * 动机（DEBT1-NOTES）：§4.7（游戏内 /kill → death 帧与 §4.9（kurobot.relay negate → 聊天
  * 不转发）都需要真实玩家在线触发 Bukkit 事件，无人值守会话用本假人充当玩家。
  *
- * 用法：node toolings/paper/fake-player.ts <playerName> <host> <port> [chat <文本...>]
+ * 用法：node tooling/paper/fake-player.ts <playerName> <host> <port> [chat <文本...>]
  *   - join 后等待 ~1.5s 再发聊天（等 PLAY 态稳定）；不传 chat 则只挂机保活。
  *   - 生命周期 90s 自动退出；收到 S2C disconnect / socket 错误立即退出（exit 1）。
  * 零依赖：node:net / node:zlib / node:crypto。

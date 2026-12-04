@@ -1,5 +1,5 @@
 /**
- * toolings/packaging/tar.ts —— 最小 tar.gz 单条目读取（零依赖，只服务内嵌运行时解包）。
+ * tooling/packaging/tar.ts —— 最小 tar.gz 单条目读取（零依赖，只服务内嵌运行时解包）。
  *
  * 为什么不用 .tar.xz：xz 解压没有 Node 内置实现，引依赖不值当；Node 官方对每个 Linux
  * 目标同时提供 .tar.gz 与 .tar.xz，取前者即可用 node:zlib 的 gunzipSync。

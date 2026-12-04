@@ -21,10 +21,10 @@ platforms/je/**/build/
 platforms/je/.gradle/
 platforms/je/out/
 
-# 发布产物（toolings/packaging/release.ts 生成）
+# 发布产物（tooling/packaging/release.ts 生成）
 dist-release/
 
-# toolings/packaging/embed.ts 缓存与共享 staging 目录（.cache/node-dist + .cache/embedded-stage）
+# tooling/packaging/embed.ts 缓存与共享 staging 目录（.cache/node-dist + .cache/embedded-stage）
 .cache/
 
 # 运行产物（沙盒）

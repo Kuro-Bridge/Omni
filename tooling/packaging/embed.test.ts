@@ -1,5 +1,5 @@
 /**
- * toolings/packaging/embed.ts 单测（多平台矩阵批次）。
+ * tooling/packaging/embed.ts 单测（多平台矩阵批次）。
  *
  * 两条归档读取链都在测试内手搓 fixture，不发真网：
  * - zip（Windows 目标）：本地头 + 中央目录 + EOCD，stored/deflate 两法；

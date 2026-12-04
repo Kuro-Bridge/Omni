@@ -42,7 +42,7 @@ jobs:
       - name: 安装 Node（版本读 .nvmrc，启用 pnpm store 缓存）
         uses: actions/setup-node@v7
         with:
-          # 版本 SSOT 链条：toolings/runtime-manifest.json → .nvmrc → 此处；
+          # 版本 SSOT 链条：tooling/runtime-manifest.json → .nvmrc → 此处；
           # 门禁 check-runtime-versions 保证三者与 mise/engines/@types 一致。
           node-version-file: KuroAdapter/.nvmrc
           cache: pnpm
@@ -109,7 +109,7 @@ jobs:
   # 内嵌运行时「原生冒烟」（ADR-045）：ts / java / endstone 三个 job 证明的是「构建成功、
   # sha256 对得上」，证明不了「这份 node 二进制在这个内核上真能跑」——Linux 二进制在 Windows
   # 开发机上更无从验证。这里把验收放到同架构 runner 上，每个 runner 只嵌自己命中的目标
-  # （KUROBRIDGE_EMBED_TARGETS，省两次 ~150MB 下载），跑 toolings/smoke/node-handshake.ts
+  # （KUROBRIDGE_EMBED_TARGETS，省两次 ~150MB 下载），跑 tooling/smoke/node-handshake.ts
   # 的最小闭环：`--version` → IPC ready → WS hello/query 往返 → 关 stdin 得 exit 0。
   # 注意：runner 是 Ubuntu 24.04（glibc 2.39），验的是「能不能跑」而非「glibc 2.28 底线」；
   # 底线靠 Debian 12 / Ubuntu 22.04 真机验收（docs/guides/build.md「Linux 部署」）。
@@ -160,7 +160,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: KuroAdapter/.cache/node-dist
-          key: node-dist-${{ matrix.target }}-${{ hashFiles('KuroAdapter/toolings/runtime-manifest.json', 'KuroAdapter/bridge/embedded/package.json') }}
+          key: node-dist-${{ matrix.target }}-${{ hashFiles('KuroAdapter/tooling/runtime-manifest.json', 'KuroAdapter/bridge/embedded/package.json') }}
 
       - name: 只嵌本平台运行时
         run: pnpm build:embed
