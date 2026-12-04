@@ -44,7 +44,7 @@ export interface KurobridgeConfig {
      * 嵌入段（MVP-4，可选）：JAR 内嵌 napuketto CLI（ADR-029）。整段缺省 = 现状
      * （stub 孙进程 / external 对端）。形状 SSOT 在此（ADR-028 先例），消费方在
      * embedded 引导层（spawner / 守卫 / QR 交接均是宿主事务）。
-     * ADR-041 起连接参数（url/token）由宿主经 NAPKETTO_CONFIG_JSON 内联注入，
+     * ADR-041 起连接参数（url/token）由宿主经 NAPUKETTO_CONFIG_JSON 内联注入，
      * napuketto.toml 不再是服主交互面。
      */
     readonly embedded?: {

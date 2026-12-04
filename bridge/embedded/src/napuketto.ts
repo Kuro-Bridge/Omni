@@ -6,8 +6,8 @@
  * boot → self-host（最深四层）。
  *
  * 配置托管（ADR-041，fix4 P0-A 契约）：业务字段（qq）上浮主配置，连接参数（url/token）
- * 由本进程组装为内联 JSON 经 NAPKETTO_CONFIG_JSON 注入——napuketto.toml 不再是服主交互面。
- * 旧版 CLI（无内联能力）回退 NAPKETTO_CONFIG 指路（上游首启生成模板，需手工配置）。
+ * 由本进程组装为内联 JSON 经 NAPUKETTO_CONFIG_JSON 注入——napuketto.toml 不再是服主交互面。
+ * 旧版 CLI（无内联能力）回退 NAPUKETTO_CONFIG 指路（上游首启生成模板，需手工配置）。
  *
  * 生命周期（napuketto 0.2.0 优雅关停契约）：哨兵优先、树杀兜底。
  * - 优雅关停 stop()：写停止哨兵 <数据根>/napuketto.stop（内容 all；上游轮询 500ms、
@@ -45,8 +45,8 @@ const DEFAULT_DATA_RELATIVE = join("plugins", "kurobridge", "napuketto-data");
 export const NAPUKETTO_EXIT_CONFIG_INVALID = 78;
 
 /**
- * TODO(fix4)：内联注入（NAPKETTO_CONFIG_JSON）随上游发版的最低版本门槛——上游合入后
- * 按实际发布号核对（当前嵌包 0.2.0 无此能力，走 NAPKETTO_CONFIG 回退）。
+ * 内联注入（NAPUKETTO_CONFIG_JSON）的最低上游版本门槛（0.3.0+ 支持内联配置，
+ * 当前嵌包 0.15.10 已原生支持；低于门槛的旧版回退 NAPUKETTO_CONFIG）。
  */
 const INLINE_CONFIG_MIN_VERSION: readonly [number, number, number] = [0, 3, 0];
 
@@ -60,7 +60,7 @@ export type NapukettoLaunchDecision =
           configPath: string;
           dataDir: string;
           cliEntry: string;
-          /** fix4 P0-A 内联配置 JSON 文本；null = 旧版 CLI 回退 toml 指路（NAPKETTO_CONFIG） */
+          /** fix4 P0-A 内联配置 JSON 文本；null = 旧版 CLI 回退 toml 指路（NAPUKETTO_CONFIG） */
           inlineConfig: string | null;
           /** napuketto 控制台日志级别（透传 NAPUKETTO_LOG_LEVEL）；缺省不设 */
           logLevel?: string | undefined;
@@ -85,12 +85,11 @@ export interface DecideNapukettoLaunchInput {
 /**
  * napuketto 运行时平台守卫——**全仓唯一判据**。
  *
- * 当前 QQ 宿主（napuketto self-host）仅支持 Windows；Linux 原生兼容在上游推进中。放开时
- * 只改这一个函数：:core 的 EmbeddedRuntime 已与平台无关地展开 napuketto.zip（Linux 也照常
- * 解包就绪），依赖升级 + 这里返回 true 即可接通，无需改 Java 解包链或 bootstrap 装配。
+ * napuketto 0.15.10 起 self-host 同时支持 Windows（QQNT.dll stub）与 Linux（libnapuketto_stub.so）。
+ * :core 的 EmbeddedRuntime 已与平台无关地展开 napuketto.zip。
  */
 export function isNapukettoRuntimeSupported(platform: NodeJS.Platform): boolean {
-    return platform === "win32";
+    return platform === "win32" || platform === "linux";
 }
 
 /**
@@ -103,8 +102,8 @@ export function decideNapukettoLaunch(input: DecideNapukettoLaunchInput): Napuke
         return {
             action: "skip",
             reason:
-                "QQ 宿主（napuketto self-host）当前仅支持 Windows，napuketto 不拉起" +
-                "（本进程继续作为纯 kurobridge WS 服务端，external 对端不受影响；wine 支持记债务）",
+                "QQ 宿主（napuketto self-host）当前仅支持 Windows 与 Linux，napuketto 不拉起" +
+                "（本进程继续作为纯 kurobridge WS 服务端，external 对端不受影响）",
         };
     }
     if (input.config.ws?.port === undefined) {
@@ -211,7 +210,7 @@ export interface NapukettoSpawnSpec {
     cliEntry: string;
     configPath: string;
     dataDir: string;
-    /** fix4 P0-A 内联配置 JSON 文本；null = 旧版 CLI 回退 toml 指路（NAPKETTO_CONFIG） */
+    /** fix4 P0-A 内联配置 JSON 文本；null = 旧版 CLI 回退 toml 指路（NAPUKETTO_CONFIG） */
     inlineConfig: string | null;
     /** napuketto 控制台日志级别（透传 NAPUKETTO_LOG_LEVEL）；缺省不设 */
     logLevel?: string | undefined;
@@ -292,20 +291,20 @@ export function spawnNapuketto(spec: NapukettoSpawnSpec, deps: NapukettoDeps): N
 
     const env: NodeJS.ProcessEnv = {
         ...process.env,
-        NAPKETTO_DATA: spec.dataDir,
+        NAPUKETTO_DATA: spec.dataDir,
         NAPUKETTO_LOG_FORMAT: "single-line",
         NAPUKETTO_NO_BANNER: "1",
         ...(spec.logLevel === undefined ? {} : { NAPUKETTO_LOG_LEVEL: spec.logLevel }),
     };
     if (spec.inlineConfig !== null) {
         // fix4 P0-A：内联注入——toml 文件不参与，配置目录不再出现 napuketto.toml
-        env["NAPKETTO_CONFIG_JSON"] = spec.inlineConfig;
+        env["NAPUKETTO_CONFIG_JSON"] = spec.inlineConfig;
     } else {
         // 旧版 CLI（无内联能力）回退 toml 指路：首启由上游生成完整模板，服主需手工配置
         // （qq + [accounts.kurobot]）；升级嵌包到内联门槛版本后自动转为宿主托管
-        env["NAPKETTO_CONFIG"] = spec.configPath;
+        env["NAPUKETTO_CONFIG"] = spec.configPath;
         logger.warn(
-            "内嵌 napuketto 版本较旧（无 NAPKETTO_CONFIG_JSON 内联注入能力）：" +
+            "内嵌 napuketto 版本较旧（无 NAPUKETTO_CONFIG_JSON 内联注入能力）：" +
                 "napuketto.toml 首启仍需按上游模板手工配置；建议升级嵌包以启用宿主托管",
         );
     }

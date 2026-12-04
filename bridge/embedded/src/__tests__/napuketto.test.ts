@@ -138,16 +138,26 @@ describe("decideNapukettoLaunch", () => {
         cliExists: () => true,
     };
 
-    it("非 Windows 宿主 → skip（不拉起，继续纯 WS 服务端）", () => {
+    it("不支持的平台（如 darwin）→ skip（不拉起，继续纯 WS 服务端）", () => {
         const decision = decideNapukettoLaunch({
             ...base,
-            platform: "linux",
+            platform: "darwin",
             config: makeConfig() as never,
         });
         if (decision.action !== "skip") {
             throw new Error(`期望 skip，实际 ${decision.action}`);
         }
         expect(decision.reason).toContain("Windows");
+        expect(decision.reason).toContain("Linux");
+    });
+
+    it("Linux 宿主 → spawn（0.15.10 起原生支持 Linux self-host）", () => {
+        const decision = decideNapukettoLaunch({
+            ...base,
+            platform: "linux",
+            config: makeConfig() as never,
+        });
+        expect(decision.action).toBe("spawn");
     });
 
     it("enabled 且无 ws.port → fatal（固定端口强制，快速失败）", () => {
@@ -298,20 +308,20 @@ describe("spawnNapuketto", () => {
         expect(call.command).toBe(process.execPath);
         expect(call.args).toEqual([SPEC.cliEntry]);
         expect(call.options.stdio).toEqual(["pipe", "pipe", "pipe"]);
-        // inlineConfig=null：旧版 CLI 回退 NAPKETTO_CONFIG 指路 + 明确 warn
-        expect(call.options.env?.["NAPKETTO_CONFIG"]).toBe(SPEC.configPath);
-        expect(call.options.env?.["NAPKETTO_CONFIG_JSON"]).toBeUndefined();
+        // inlineConfig=null：旧版 CLI 回退 NAPUKETTO_CONFIG 指路 + 明确 warn
+        expect(call.options.env?.["NAPUKETTO_CONFIG"]).toBe(SPEC.configPath);
+        expect(call.options.env?.["NAPUKETTO_CONFIG_JSON"]).toBeUndefined();
         expect(
-            h.logs.some((l) => l.level === "warn" && l.message.includes("NAPKETTO_CONFIG_JSON")),
+            h.logs.some((l) => l.level === "warn" && l.message.includes("NAPUKETTO_CONFIG_JSON")),
         ).toBe(true);
-        expect(call.options.env?.["NAPKETTO_DATA"]).toBe(SPEC.dataDir);
+        expect(call.options.env?.["NAPUKETTO_DATA"]).toBe(SPEC.dataDir);
         // 嵌入式控制台契约（napuketto 0.2.0 env 覆盖）：单行记录 + 关 banner
         expect(call.options.env?.["NAPUKETTO_LOG_FORMAT"]).toBe("single-line");
         expect(call.options.env?.["NAPUKETTO_NO_BANNER"]).toBe("1");
         expect(call.options.env?.["KUROBRIDGE_NK_TEST_PASS"]).toBe("keep-me");
     });
 
-    it("内联注入形态（ADR-041）：NAPKETTO_CONFIG_JSON 注入、toml 指路缺席、logLevel 透传", () => {
+    it("内联注入形态（ADR-041）：NAPUKETTO_CONFIG_JSON 注入、toml 指路缺席、logLevel 透传", () => {
         const h = makeHarness();
         spawnNapuketto(
             {
@@ -326,11 +336,11 @@ describe("spawnNapuketto", () => {
         if (call === undefined) {
             throw new Error("spawn 未被调用");
         }
-        expect(call.options.env?.["NAPKETTO_CONFIG_JSON"]).toBe('{"accounts":[{"qq":"10001"}]}');
-        expect(call.options.env?.["NAPKETTO_CONFIG"]).toBeUndefined();
+        expect(call.options.env?.["NAPUKETTO_CONFIG_JSON"]).toBe('{"accounts":[{"qq":"10001"}]}');
+        expect(call.options.env?.["NAPUKETTO_CONFIG"]).toBeUndefined();
         expect(call.options.env?.["NAPUKETTO_LOG_LEVEL"]).toBe("warn");
         expect(
-            h.logs.some((l) => l.level === "warn" && l.message.includes("NAPKETTO_CONFIG_JSON")),
+            h.logs.some((l) => l.level === "warn" && l.message.includes("NAPUKETTO_CONFIG_JSON")),
         ).toBe(false);
     });
 

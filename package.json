@@ -42,12 +42,12 @@
         }
     },
     "engines": {
-        "node": ">=26.13.0",
+        "node": ">=24.23.0",
         "pnpm": ">=11"
     },
     "devDependencies": {
         "@biomejs/biome": "^2.5.14",
-        "@types/node": "^26.6.11",
+        "@types/node": "^24.19.4",
         "@vitest/coverage-v8": "^4.1.10",
         "lefthook": "^1.7.0",
         "typescript": "^7.0.2",

@@ -4,8 +4,8 @@
 
 [tools]
 # Node 精确钉到内嵌运行时的同一补丁版本（SSOT = toolings/runtime-manifest.json，
-# 门禁 check-runtime-versions 对齐）；不写浮动线 "26"，避免 mise 与嵌包静默分叉。
-node = "26.13.0"
+# 门禁 check-runtime-versions 对齐）；不写浮动线 "24"，避免 mise 与嵌包静默分叉。
+node = "24.23.0"
 java = "25"
 
 [tasks.check]

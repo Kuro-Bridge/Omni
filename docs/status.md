@@ -96,6 +96,7 @@
 - 内嵌 Node 版本收敛（ADR-044）：钉 `26.13.0`（Active LTS），SSOT = `toolings/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / `@types/node` / CI 七点由 `check-runtime-versions` 门禁强制；`embed.ts` 不再写死版本字符串。
 - 三平台单 JAR（ADR-045）：embedded 清单 v2（`shared` + `runtimes`），运行期只解当前平台二进制；`KUROBRIDGE_EMBED_TARGETS` 支持 Lean 单平台构建且清理过期产物；Linux 归档用零依赖 tar.gz 读取器（PAX / GNU LongName / 校验和）。
 - Linux 原生部署（ADR-046）：`PlatformKey` 平台检测、POSIX 幂等 `+x`、`NodeRuntimeProbe`（`node --version` 预检 + glibc/`GLIBCXX` 识别 + PATH 回退不崩服）、CI 三平台原生冒烟矩阵（`toolings/smoke/node-handshake.ts`）。
+- 运行时与协议端更新（ADR-047）：内嵌 Node 降级至 `24.23.0`（Krypton LTS，七点门禁全对齐）；`@napuketto/cli` 升级至 `0.15.10`，修正 `NAPUKETTO_DATA` / `NAPUKETTO_CONFIG_JSON` / `NAPUKETTO_CONFIG` 环境变量名正式启用内联注入，并放开 `isNapukettoRuntimeSupported()` 支持 Windows 与 Linux。
 
 ## 下一步优先级
 
