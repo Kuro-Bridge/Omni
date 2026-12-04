@@ -20,8 +20,8 @@
         "build": "tsdown"
     },
     "dependencies": {
-        "@kuro-bridge/protocol": "^0.4.0",
-        "zod": "^4.6.5"
+        "@kuro-bridge/protocol": "^0.4.1",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "tsdown": "^0.22.14",

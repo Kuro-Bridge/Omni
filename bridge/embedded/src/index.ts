@@ -1,5 +1,5 @@
 /**
- * @kuro-bridge/bridge-embedded —— Node 引导层（spike 形态，决策 D-05/D-07）
+ * @kuro-bridge/bridge-embedded —— Node 引导层（嵌入式 WS 服务端 + napuketto 协议端拉起，决策 D-05/D-07）
  *
  * 启动序列：
  * 1. 组装 core（CoreContext + KurobridgeServer + Relay），注入 Node 实现
@@ -116,7 +116,7 @@ function launchNapukettoBranch(
             // fix4 P0-B：上游配置校验失败专用退出码——配置未就绪语义，看护器不退避重启
             logger.error(
                 "napuketto CLI 配置校验失败（exit 78）——配置未就绪，本进程退出且看护器不重启" +
-                    "（修复配置后重启服务器，或 /kurobridge reload confirm 重载插件）",
+                    "（修复 plugins/kurobridge/config.jsonc 后重启服务器或重载插件）",
             );
             process.exit(CONFIG_NOT_READY_EXIT_CODE);
         }

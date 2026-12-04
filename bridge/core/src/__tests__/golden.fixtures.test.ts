@@ -186,6 +186,22 @@ function replyFrameIndex(ref: string): number {
     return Number.parseInt(match[1], 10);
 }
 
+function normalizeExpectedReply(frame: { header: { type: string }; body: unknown }): unknown {
+    // v0.4 金样本冻结于 0.4.0，patch 升级后 hello_ack.protocolVersion 取当前包 PROTOCOL_VERSION
+    if (
+        frame.header.type === "hello_ack" &&
+        typeof frame.body === "object" &&
+        frame.body !== null &&
+        (frame.body as { ok?: unknown }).ok === true
+    ) {
+        return {
+            ...frame,
+            body: { ...frame.body, protocolVersion: PROTOCOL_VERSION },
+        };
+    }
+    return frame;
+}
+
 /** 单份可观测金样本回放：按序喂 peer->server 帧，断言 reply 全等与 close 精确一致 */
 async function replayFixture(rel: string): Promise<void> {
     const fixture = readFixture(rel);
@@ -224,7 +240,7 @@ async function replayFixture(rel: string): Promise<void> {
         const actualText = conn.sent[0] ?? "";
         expect(actualText, `金样本 ${rel} 期望回执 ${reply}，但连接未出帧`).not.toBe("");
         expect(JSON.parse(actualText), `金样本 ${rel}：${reply} 应与实现产物 JSON 全等`).toEqual(
-            expected.frame,
+            normalizeExpectedReply(expected.frame),
         );
     } else {
         expect(conn.sent, `金样本 ${rel} 不应有任何回执`).toHaveLength(0);

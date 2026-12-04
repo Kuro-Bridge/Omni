@@ -10,7 +10,7 @@ package com.kurobridge.core;
  * stub 握手断言兜底暴露漂移）。
  */
 public final class KurobridgeVersions {
-    public static final String PROTOCOL_VERSION = "0.4.0";
+    public static final String PROTOCOL_VERSION = "0.4.1";
 
     private KurobridgeVersions() {}
 }

@@ -2,6 +2,7 @@ package com.kurobridge.fabric;
 
 import com.kurobridge.core.EmbeddedRuntime;
 import com.kurobridge.core.IpcLogLevels;
+import com.kurobridge.core.IpcLogLines;
 import com.kurobridge.core.KurobridgeVersions;
 import com.kurobridge.core.NodeIpc;
 import com.kurobridge.core.NodeRuntimeProbe;
@@ -234,13 +235,12 @@ public final class KuroBridgeMod implements ModInitializer {
         created.start();
     }
 
-    /** Node ready 回调（IPC 读取线程）：消费 autoRestart 看护开关 + 输出就绪与汇总日志。 */
+    /** Node ready 回调（IPC 读取线程）：消费 autoRestart 看护开关 + 输出就绪汇总日志（就绪端口由 NodeSupervisor 输出）。 */
     public void onNodeReady(int wsPort, boolean autoRestart) {
         NodeSupervisor current = supervisor;
         if (current != null) {
             current.setAutoRestart(autoRestart);
         }
-        LOGGER.info("Node 子进程就绪，WS 端口 {}（autoRestart={}）", wsPort, autoRestart);
         // 版本来源：mod=fabric.mod.json；node=manifest（开发覆盖为 dev）；协议=:core 硬编码副本
         String modVersion = FabricLoader.getInstance()
                 .getModContainer(MOD_ID)
@@ -271,17 +271,18 @@ public final class KuroBridgeMod implements ModInitializer {
         return tickSampler;
     }
 
-    /** :core 日志行中继到 slf4j（IpcLogLevels 单一解析点定级，ADR-034；JUL→slf4j 机械映射）。 */
+    /** :core 日志行中继到 slf4j（IpcLogLevels 单一解析点定级，IpcLogLines 剥传输前缀，ADR-034）。 */
     static void relayIpcLog(String line) {
         Level level = IpcLogLevels.parse(line);
+        String message = IpcLogLines.strip(line);
         if (level == Level.SEVERE) {
-            LOGGER.error(line);
+            LOGGER.error(message);
         } else if (level == Level.WARNING) {
-            LOGGER.warn(line);
+            LOGGER.warn(message);
         } else if (level == Level.FINE) {
-            LOGGER.debug(line);
+            LOGGER.debug(message);
         } else {
-            LOGGER.info(line);
+            LOGGER.info(message);
         }
     }
 

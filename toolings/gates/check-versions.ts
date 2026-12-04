@@ -2,8 +2,8 @@
 // 版本对齐门禁（ADR-034 版本单点 + 机械对齐）。断言两族版本一致，任何一点不符列出 期望/实际
 // 并 exit 1。零依赖（由根 package.json 的 check 链挂载，本脚本不自挂）。
 //
-// 1) bridge 版本族（九点，期望值 = 根 package.json 的 version——发版只改这一处，
-//    其余八点漂移即红灯提醒同步）：
+// 1) bridge 版本族（十点，期望值 = 根 package.json 的 version——发版只改这一处，
+//    其余九点漂移即红灯提醒同步）：
 //    - package.json（根，期望来源）
 //    - bridge/embedded/package.json
 //    - bridge/embedded/src/version.ts 的 BRIDGE_VERSION（hello_ack 上报唯一来源）
@@ -13,11 +13,12 @@
 //    - platforms/be/lse/package.json
 //    - platforms/be/lse/manifest.json
 //    - platforms/be/lse/src/runtime/index.ts 的 BRIDGE_VERSION
+//    - platforms/be/endstone/src/main.cpp 的 ENDSTONE_PLUGIN version
 // 2) 协议版本族（两份）：已安装 npm 包清单 version
 //    （bridge/core/node_modules/@kuro-bridge/protocol/package.json，期望来源）≡
 //    platforms/je/core/.../KurobridgeVersions.java 的 PROTOCOL_VERSION（Java 硬编码副本）。
 //    等价性依据：KuroProtocol 发布侧 scripts/assert-version.ts 机械断言
-//    「包 version ≡ src/meta.ts PROTOCOL_VERSION」（0.4.0 实证对齐），故 npm 清单 version
+//    「包 version ≡ src/meta.ts PROTOCOL_VERSION」（0.4.1 实证对齐），故 npm 清单 version
 //    即协议 SSOT（ADR-035 结论 3：锚点换源，先于镜像目录删除落库）。
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -52,7 +53,7 @@ function check(label: string, expected: string | undefined, actual: string | und
     }
 }
 
-// ---- bridge 版本族（六点） ----
+// ---- bridge 版本族（十点） ----
 
 const expectedBridge = jsonVersion("package.json");
 if (expectedBridge === undefined) {
@@ -109,6 +110,14 @@ if (expectedBridge === undefined) {
         expectedBridge,
         firstMatch("platforms/be/lse/src/runtime/index.ts", /BRIDGE_VERSION = "([^"]+)"/),
     );
+    check(
+        "platforms/be/endstone/src/main.cpp ENDSTONE_PLUGIN version",
+        expectedBridge,
+        firstMatch(
+            "platforms/be/endstone/src/main.cpp",
+            /ENDSTONE_PLUGIN\([^,]+,\s*\/\*\s*version\s*=\s*\*\/"([^"]+)"/,
+        ),
+    );
 }
 
 // ---- 协议版本族（两份） ----
@@ -136,7 +145,7 @@ if (expectedProtocol === undefined) {
 }
 
 if (failures.length > 0) {
-    console.error("[check-versions] 版本不一致（ADR-034：单点常量 + 机械对齐，请六点/两份同改）：");
+    console.error("[check-versions] 版本不一致（ADR-034：单点常量 + 机械对齐，请十点/两份同改）：");
     for (const failure of failures) {
         console.error(`  - ${failure}`);
     }
@@ -144,5 +153,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-    `[check-versions] OK：bridge 版本 ${expectedBridge} 九点一致；协议版本 ${expectedProtocol} 两份一致`,
+    `[check-versions] OK：bridge 版本 ${expectedBridge} 十点一致；协议版本 ${expectedProtocol} 两份一致`,
 );
