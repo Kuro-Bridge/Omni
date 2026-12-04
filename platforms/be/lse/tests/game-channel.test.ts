@@ -10,7 +10,7 @@
 import { encodeFrame } from "@kuro-bridge/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { GameChannel } from "../game-channel.js";
+import { GameChannel } from "../src/game-channel.js";
 
 type ClientListener = (payload: never) => void;
 

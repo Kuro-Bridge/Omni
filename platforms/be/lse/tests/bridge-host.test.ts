@@ -14,8 +14,8 @@
 import { encodeFrame } from "@kuro-bridge/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { attemptOnce } from "../bridge-host.js";
-import type { AttemptHandle } from "../supervisor.js";
+import { attemptOnce } from "../src/bridge-host.js";
+import type { AttemptHandle } from "../src/supervisor.js";
 
 const PLUGIN_FILE = "/srv/bds/plugins/kurobridge";
 const BIN = "/srv/bds/plugins/kurobridge/bin";

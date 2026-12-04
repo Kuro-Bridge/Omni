@@ -16,7 +16,7 @@ import {
     type AttemptHandle,
     type AttemptOutcome,
     Supervisor,
-} from "../supervisor.js";
+} from "../src/supervisor.js";
 
 /** 日志桩：各方法为带类型 mock，可断言调用（形状满足 ShellLogger） */
 function makeLogger(): {

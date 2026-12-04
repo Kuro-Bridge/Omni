@@ -61,7 +61,7 @@ pnpm smoke:handshake    # 原生冒烟：宿主平台二进制 --version → IPC
 pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（tooling/packaging/release.ts；--only jar|lse|endstone 分片）
 ```
 
-> **AI 上下文节流指引**：开发期优先单包/单文件精确验证——例如 `pnpm exec vitest run bridge/core/src/__tests__/server.test.ts` 或 `pnpm --filter @kuro-bridge/bridge-core build:quiet`；`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及三项文档/版本/运行时门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。Java 侧验证优先 `pnpm build:je:quiet`。
+> **AI 上下文节流指引**：开发期优先单包/单文件精确验证——例如 `pnpm exec vitest run bridge/core/tests/server.test.ts` 或 `pnpm --filter @kuro-bridge/bridge-core build:quiet`；`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及三项文档/版本/运行时门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。Java 侧验证优先 `pnpm build:je:quiet`。
 
 **构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `tooling/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `tooling/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
 

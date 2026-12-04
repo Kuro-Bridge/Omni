@@ -1,7 +1,7 @@
 /** logger.ts 行格式契约单测（ADR-034）：唯一 stderr writer 的字节级输出断言 */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStderrLogger } from "../logger.ts";
+import { createStderrLogger } from "../src/logger.ts";
 
 /** 拦截 process.stderr.write 收集输出（每次 it 重建，避免跨用例串写） */
 let writes: string[];

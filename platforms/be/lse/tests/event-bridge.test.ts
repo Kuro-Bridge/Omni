@@ -17,9 +17,9 @@ import {
 } from "@kuro-bridge/protocol";
 import { afterEach, describe, expect, it, type MockInstance, vi } from "vitest";
 
-import { EventBridge } from "../event-bridge.js";
-import type { HostInbound } from "../frames.js";
-import type { GameChannel } from "../game-channel.js";
+import { EventBridge } from "../src/event-bridge.js";
+import type { HostInbound } from "../src/frames.js";
+import type { GameChannel } from "../src/game-channel.js";
 
 const UUID = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
 

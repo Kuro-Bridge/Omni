@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { defaultConfig, type KurobridgeConfig } from "@kuro-bridge/bridge-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { NodeConfigStore } from "../config-store.ts";
+import { NodeConfigStore } from "../src/config-store.ts";
 
 const dirs: string[] = [];
 

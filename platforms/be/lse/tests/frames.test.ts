@@ -26,7 +26,7 @@ import {
     encodePlayerDeath,
     encodePlayerJoin,
     encodePlayerQuit,
-} from "../frames.js";
+} from "../src/frames.js";
 
 const UUID_A = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
 const UUID_B = "8f14e45f-ea09-4749-b0aa-26b2b6b0d95c";

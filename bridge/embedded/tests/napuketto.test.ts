@@ -15,7 +15,7 @@ import {
     resolveKurobotUrl,
     spawnNapuketto,
     type UnexpectedExit,
-} from "../napuketto.ts";
+} from "../src/napuketto.ts";
 
 interface RecordedSpawn {
     command: string;

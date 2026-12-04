@@ -20,8 +20,8 @@ import { basename, join, resolve } from "node:path";
 import { PROTOCOL_VERSION, validateFixture } from "@kuro-bridge/protocol";
 import { describe, expect, it } from "vitest";
 
-import { KurobridgeServer } from "../server.ts";
-import { FakeWsConnection, FakeWsServer, makeContext } from "../test-fakes.ts";
+import { KurobridgeServer } from "../src/server.ts";
+import { FakeWsConnection, FakeWsServer, makeContext } from "../src/test-fakes.ts";
 
 // 包根定位：require.resolve 走 exports 的 require 条件 → <包根>/dist/index.cjs，
 // 从入口文件路径上溯两级（index.cjs → dist → 包根）。

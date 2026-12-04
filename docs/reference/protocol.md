@@ -124,6 +124,6 @@ Peer                          Server
 
 ## 9. 验证
 
-- `bridge/core/src/__tests__/golden.fixtures.test.ts` 对已安装 npm 包内的 fixtures 做契约校验、SHA256 双向完整性、版本轴锚定，并用 `KurobridgeServer` 回放可观测行为。
+- `bridge/core/tests/golden.fixtures.test.ts` 对已安装 npm 包内的 fixtures 做契约校验、SHA256 双向完整性、版本轴锚定，并用 `KurobridgeServer` 回放可观测行为。
 - `:core` JUnit 的 `IpcFrameCodecTest` 校验 Java 侧 IPC 编解码与 zod 逐字段一致。
 - 接入新对端时，以 KuroProtocol 的 `peer-guide.md` 与 fixtures 为准，不要以本页速查表替代字段级规格。

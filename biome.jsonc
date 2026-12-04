@@ -9,6 +9,7 @@
         "ignoreUnknown": false,
         "includes": [
             "bridge/**/src/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
+            "bridge/**/tests/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
             "bridge/**/stub/**/*.ts",
             "platforms/be/**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx}",
             // 第三方原样副本不受本仓格式/lint 门禁（见 vendor/lse-types/README.md）
@@ -156,7 +157,13 @@
             }
         },
         {
-            "includes": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/__tests__/**"],
+            "includes": [
+                "**/*.test.ts",
+                "**/*.test.tsx",
+                "**/*.spec.ts",
+                "**/__tests__/**",
+                "**/tests/**"
+            ],
             "linter": {
                 "rules": {
                     "performance": {

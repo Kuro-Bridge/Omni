@@ -35,8 +35,8 @@ src/
 ## 构建与测试
 
 - 构建：`tsdown`，产物 `dist/index.mjs` + `dist/index.d.mts`。
-- 测试：`vitest`，文件与源码相邻（`src/**/*.test.ts`）。时钟用 `ManualClock` / `ManualScheduler`，不真实等待。
-- 金样本：`src/__tests__/golden.fixtures.test.ts` 校验 npm 包内 fixtures 的契约、SHA256 完整性与 `KurobridgeServer` 行为回放。
+- 测试：`vitest`，文件位于 `tests/`（与 `src/` 同级，经 `tsconfig.json` 与 `biome.jsonc` 纳入检查）。时钟用 `ManualClock` / `ManualScheduler`，不真实等待。
+- 金样本：`tests/golden.fixtures.test.ts` 校验 npm 包内 fixtures 的契约、SHA256 完整性与 `KurobridgeServer` 行为回放。
 
 ## 扩展规则
 

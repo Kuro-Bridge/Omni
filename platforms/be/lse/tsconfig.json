@@ -17,6 +17,7 @@
     // 副本说明见 vendor/lse-types/README.md）
     "include": [
         "src",
+        "tests",
         "vendor/lse-types/src/index.d.ts"
     ]
 }
