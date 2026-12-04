@@ -2,14 +2,17 @@
 // 版本对齐门禁（ADR-034 版本单点 + 机械对齐）。断言两族版本一致，任何一点不符列出 期望/实际
 // 并 exit 1。零依赖（由根 package.json 的 check 链挂载，本脚本不自挂）。
 //
-// 1) bridge 版本族（六点，期望值 = 根 package.json 的 version——发版只改这一处，
-//    其余五点漂移即红灯提醒同步）：
+// 1) bridge 版本族（九点，期望值 = 根 package.json 的 version——发版只改这一处，
+//    其余八点漂移即红灯提醒同步）：
 //    - package.json（根，期望来源）
 //    - bridge/embedded/package.json
 //    - bridge/embedded/src/version.ts 的 BRIDGE_VERSION（hello_ack 上报唯一来源）
 //    - platforms/je/paper/src/main/resources/plugin.yml 的 version:（ADR-038 起经典清单，
 //      paper-plugin.yml 为 1.19.4+ 专属格式已弃用）
 //    - platforms/je/build.gradle.kts 的全部 `version = "..."`（根级 + subprojects，须 ≥2 处逐一相符）
+//    - platforms/be/lse/package.json
+//    - platforms/be/lse/manifest.json
+//    - platforms/be/lse/src/runtime/index.ts 的 BRIDGE_VERSION
 // 2) 协议版本族（两份）：已安装 npm 包清单 version
 //    （bridge/core/node_modules/@kuro-bridge/protocol/package.json，期望来源）≡
 //    platforms/je/core/.../KurobridgeVersions.java 的 PROTOCOL_VERSION（Java 硬编码副本）。
@@ -91,6 +94,21 @@ if (expectedBridge === undefined) {
             );
         });
     }
+    check(
+        "platforms/be/lse/package.json version",
+        expectedBridge,
+        jsonVersion("platforms/be/lse/package.json"),
+    );
+    check(
+        "platforms/be/lse/manifest.json version",
+        expectedBridge,
+        jsonVersion("platforms/be/lse/manifest.json"),
+    );
+    check(
+        "platforms/be/lse/src/runtime/index.ts BRIDGE_VERSION",
+        expectedBridge,
+        firstMatch("platforms/be/lse/src/runtime/index.ts", /BRIDGE_VERSION = "([^"]+)"/),
+    );
 }
 
 // ---- 协议版本族（两份） ----
@@ -126,5 +144,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-    `[check-versions] OK：bridge 版本 ${expectedBridge} 六点一致；协议版本 ${expectedProtocol} 两份一致`,
+    `[check-versions] OK：bridge 版本 ${expectedBridge} 九点一致；协议版本 ${expectedProtocol} 两份一致`,
 );

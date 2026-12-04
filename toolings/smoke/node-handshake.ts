@@ -12,7 +12,7 @@
  *      证明 bundle 可加载、KurobridgeServer 能监听、协议层与绑定表在这个平台工作；
  *   4) 关 stdin（等价 Java 关停动作）→ 期望 exit 0（ADR-041 优雅关停契约）。
  *
- * 只读 `platforms/je/paper/src/main/resources/embedded/`（build:embed 的产物，与 JAR 内
+ * 只读共享 staging 目录 `.cache/embedded-stage/`（build:embed 的产物，与 JAR 内
  * embedded/ 同源同字节），因此不需要 JDK，也不需要先打 JAR。
  *
  * 目标：CI 矩阵用 KUROBRIDGE_EMBED_TARGETS 只嵌当前 runner 的目标（省两次 ~150MB 下载），
@@ -38,18 +38,10 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { defaultEmbedStageDir } from "../lib/runtime.ts";
 
 const REPO_ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const EMBEDDED_DIR = join(
-    REPO_ROOT,
-    "platforms",
-    "je",
-    "paper",
-    "src",
-    "main",
-    "resources",
-    "embedded",
-);
+const EMBEDDED_DIR = defaultEmbedStageDir(REPO_ROOT);
 
 /** WS 子协议（ADR-003 大版本）；与服务端 ws-server.ts 的校验值一致 */
 const SUBPROTOCOL = "kurobridge-ws.v1";

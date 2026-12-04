@@ -75,7 +75,7 @@ napuketto 的登录二维码以文件形式交接，零协议变更：
 
 ## 产物与打包契约
 
-`pnpm -r build` 产出 `bridge/embedded/dist/index.mjs`。`toolings/packaging/embed.ts` 把它与三平台 node、许可、napuketto 嵌包一起写入 `platforms/je/{paper,fabric}/src/main/resources/embedded/`（清单 v2，ADR-045）：
+`pnpm -r build` 产出 `bridge/embedded/dist/index.mjs`。`toolings/packaging/embed.ts` 把它与三平台 node、许可、napuketto 嵌包一起写入共享 staging 目录 `.cache/embedded-stage/`（清单 v2，ADR-045；Paper / Fabric Gradle 通过 `processResources` 打包进 JAR 的 `embedded/`）：
 
 | 文件 | 说明 |
 | --- | --- |

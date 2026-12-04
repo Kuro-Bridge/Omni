@@ -1,5 +1,7 @@
 // KuroBridge 根构建配置：所有模块共享的公共配置（版本/插件/苛刻度）
 
+import com.diffplug.gradle.spotless.SpotlessExtension
+
 plugins {
     java
     id("com.diffplug.spotless") version "7.0.2" apply false
@@ -41,5 +43,13 @@ subprojects {
 
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+    }
+
+    // 苛刻度：Spotless(Palantir) 统一收拢（ADR-011）
+    extensions.configure<SpotlessExtension> {
+        java {
+            palantirJavaFormat("2.71.0") // JDK 25 兼容：>=2.71.0 才能用新版 javac 内部 API（spotless#2625）
+            target("src/**/*.java")
+        }
     }
 }

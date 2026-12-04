@@ -17,13 +17,27 @@
  * 用法：pnpm build:je | pnpm build:endstone | pnpm build:all（仓库根）
  */
 
+import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gradleUtf8Env, IS_WIN32, resolveGradlew, run } from "../lib/proc.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
+function requireCommand(command: string, label: string, hint: string): void {
+    const result = spawnSync(command, ["--version"], { stdio: "ignore" });
+    if (result.error !== undefined) {
+        console.error(`[${label}] 未找到命令 \`${command}\`：${hint}`);
+        process.exit(1);
+    }
+}
+
 function buildJe(): void {
+    requireCommand(
+        "java",
+        "build:je",
+        "请先安装 JDK 25（推荐在仓库根执行 `mise install` 后用 `mise x -- pnpm build:je`）",
+    );
     const jeDir = join(ROOT, "platforms", "je");
     run("build:je", resolveGradlew(jeDir), ["build"], {
         cwd: jeDir,
@@ -33,6 +47,18 @@ function buildJe(): void {
 }
 
 function buildEndstone(): void {
+    if (!IS_WIN32) {
+        console.error(
+            "[build:endstone] 当前 Endstone portable 层含 Win32 进程管理实现，仅支持在 Windows 上构建（POSIX 移植未立项）。",
+        );
+        process.exit(1);
+    }
+    requireCommand("cmake", "build:endstone", "请安装 CMake ≥ 3.29 与 Ninja / MSVC 工具链");
+    requireCommand(
+        "ninja",
+        "build:endstone",
+        "CMake core preset 要求 Ninja 构建器，请确保 ninja 在 PATH 中",
+    );
     const beDir = join(ROOT, "platforms", "be", "endstone");
     // cmake/ctest 都是真实可执行文件（非 .bat），无需 shell 中介
     run("build:endstone configure", "cmake", ["--preset", "core"], { cwd: beDir });

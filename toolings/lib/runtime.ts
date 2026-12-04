@@ -38,6 +38,16 @@ export const KNOWN_TARGETS: readonly string[] = [
 ];
 
 /**
+ * 嵌入式运行时共享 staging 目录（SSOT）：embed.ts 单次写入，Paper / Fabric Gradle
+ * processResources、release.ts 与 smoke/node-handshake.ts 统一只读消费，不再向各平台
+ * src/main/resources/ 重复落盘。位于 .cache/ 下天然 gitignore，且与 .cache/node-dist
+ * 下载缓存隔离。
+ */
+export function defaultEmbedStageDir(repoRoot: string): string {
+    return join(repoRoot, ".cache", "embedded-stage");
+}
+
+/**
  * 解析本次要嵌的目标列表。
  *
  * 缺省 = runtime-manifest.json 的 `targets`；`KUROBRIDGE_EMBED_TARGETS`（逗号分隔）可覆盖，

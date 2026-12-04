@@ -35,9 +35,18 @@ const gradlew = resolveGradlew(jeDir);
 const env = gradleUtf8Env();
 
 // gradlew.bat 是批处理：Node（CVE-2024-27980 起）拒绝无 shell 直接 spawn，Windows 必须经
-// shell 中介；args 里无空格/特殊字符，shell 拼接安全
-run("gradle shadowJar", gradlew, [":paper:shadowJar"], { cwd: jeDir, env, shell: IS_WIN32 });
-run("gradle fabric remapJar", gradlew, [":fabric:remapJar"], { cwd: jeDir, env, shell: IS_WIN32 });
+// shell 中介；args 里无空格/特殊字符，shell 拼接安全。
+// 传入 -Pkurobridge.requireEmbedded=true：Gradle 在打包前硬校验共享 staging 目录就绪。
+run("gradle shadowJar", gradlew, [":paper:shadowJar", "-Pkurobridge.requireEmbedded=true"], {
+    cwd: jeDir,
+    env,
+    shell: IS_WIN32,
+});
+run("gradle fabric remapJar", gradlew, [":fabric:remapJar", "-Pkurobridge.requireEmbedded=true"], {
+    cwd: jeDir,
+    env,
+    shell: IS_WIN32,
+});
 
 console.log(
     "[build-jar] 完成：JAR 已产出（platforms/je/paper/build/libs/ 与 platforms/je/fabric/build/libs/）",

@@ -7,3 +7,27 @@
 # 门禁 check-runtime-versions 对齐）；不写浮动线 "26"，避免 mise 与嵌包静默分叉。
 node = "26.13.0"
 java = "25"
+
+[tasks.check]
+description = "TS 侧全量门禁（与 pre-commit / CI ts job 同构）"
+run = "pnpm check && pnpm test"
+
+[tasks."check:all"]
+description = "全仓门禁（TS + Java + Endstone）"
+run = "pnpm check:all"
+
+[tasks."build:je"]
+description = "Java 薄壳构建与测试（platforms/je gradlew build）"
+run = "pnpm build:je"
+
+[tasks."build:endstone"]
+description = "Endstone C++ portable 层构建与 ctest"
+run = "pnpm build:endstone"
+
+[tasks."build:jar"]
+description = "全链路构建 Paper + Fabric 可分发 JAR（TS → embed → Gradle）"
+run = "pnpm build:jar"
+
+[tasks."smoke:handshake"]
+description = "内嵌运行时原生冒烟（二进制 / IPC / WS 握手 / 优雅关停）"
+run = "pnpm smoke:handshake"

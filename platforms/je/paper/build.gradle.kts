@@ -40,11 +40,26 @@ dependencies {
     implementation(libs.jackson.databind)
 }
 
-// 苛刻度：Spotless(Palantir)（ADR-011）
-spotless {
-    java {
-        palantirJavaFormat("2.71.0") // JDK 25 兼容：>=2.71.0 才能用新版 javac 内部 API（spotless#2625）
-        target("src/**/*.java")
+// 共享嵌入式运行时 staging 目录（SSOT = 仓库根 .cache/embedded-stage/，由 toolings/packaging/embed.ts 产出）
+val embeddedStageDir = rootProject.projectDir.parentFile.parentFile.resolve(".cache/embedded-stage")
+val requireEmbedded =
+    providers.gradleProperty("kurobridge.requireEmbedded").map { it.toBoolean() }.orElse(false)
+
+tasks.processResources {
+    from(embeddedStageDir) {
+        into("embedded")
+    }
+}
+
+val verifyEmbeddedStage = tasks.register("verifyEmbeddedStage") {
+    doLast {
+        val manifest = embeddedStageDir.resolve("manifest.json")
+        if (!manifest.isFile) {
+            throw GradleException(
+                "缺少内嵌运行时 staging 产物：${manifest.absolutePath}。" +
+                    "请先在仓库根执行 `pnpm -r build && pnpm build:embed`（或直接执行 `pnpm build:jar`）。",
+            )
+        }
     }
 }
 
@@ -59,9 +74,21 @@ tasks.shadowJar {
     manifest {
         attributes("Implementation-Title" to "KuroBridge", "Implementation-Version" to project.version)
     }
+    doFirst {
+        val manifest = embeddedStageDir.resolve("manifest.json")
+        if (!manifest.isFile) {
+            val hint =
+                "未找到内嵌运行时 staging 产物：${manifest.absolutePath}。" +
+                    "打可分发 JAR 请先跑 `pnpm build:embed` 或直接跑 `pnpm build:jar`。"
+            if (requireEmbedded.get()) {
+                throw GradleException(hint)
+            }
+            logger.warn("[kurobridge] $hint（纯编译/CI 回归可忽略）")
+        }
+    }
 }
 
 // 本地全链路构建（与根 pnpm build:jar 对应）
 tasks.register("kurobridgeBuild") {
-    dependsOn(tasks.shadowJar)
+    dependsOn(verifyEmbeddedStage, tasks.shadowJar)
 }

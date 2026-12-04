@@ -16,4 +16,9 @@ pluginManagement {
     }
 }
 
-include("core", "paper", "fabric", "neoforge", "velocity")
+include("core", "paper", "fabric")
+
+// 尚未实现的骨架模块默认退出常规构建；按需用 `-Pkurobridge.includeSkeletons=true` 纳入
+if (providers.gradleProperty("kurobridge.includeSkeletons").map { it.toBoolean() }.orElse(false).get()) {
+    include("neoforge", "velocity")
+}

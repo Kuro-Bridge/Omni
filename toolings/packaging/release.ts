@@ -41,10 +41,11 @@ import {
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IS_WIN32, run } from "../lib/proc.ts";
+import { defaultEmbedStageDir } from "../lib/runtime.ts";
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const OUT_DIR = join(ROOT, "dist-release");
-const EMBEDDED_DIR = join(ROOT, "platforms/je/paper/src/main/resources/embedded");
+const EMBEDDED_DIR = defaultEmbedStageDir(ROOT);
 const MIN_JAR_BYTES = 30 * 1024 * 1024;
 
 /** 腾讯闭源件：wrapper.node、QQNT 运行时库、QQ 安装包（ADR-029 红线） */

@@ -19,7 +19,7 @@ gradlew :fabric:remapJar          # kurobridge-fabric-1.0.0.jar
 | 命令 | 产物 |
 | --- | --- |
 | `pnpm -r build` | `bridge/core/dist/`、`bridge/embedded/dist/index.mjs`、`platforms/be/lse/dist/{index.js,bin/index.mjs}` |
-| `pnpm build:embed` | `platforms/je/{paper,fabric}/src/main/resources/embedded/`（三平台运行时 + shared 资产） |
+| `pnpm build:embed` | `.cache/embedded-stage/`（共享 staging：三平台运行时 + shared 资产，Gradle/release/smoke 只读消费） |
 | `pnpm build:jar` | `platforms/je/paper/build/libs/kurobridge-1.0.0.jar`、`platforms/je/fabric/build/libs/kurobridge-fabric-1.0.0.jar` |
 | `pnpm smoke:handshake` | 无文件产物：对 `embedded/` 里的宿主平台二进制跑一次原生闭环（见下节） |
 | `pnpm build:je` | 同上（gradle 全量 build，不重跑 embed；**新克隆须先跑过 `pnpm build:jar` 或 `pnpm build:embed`，否则 JAR 不含内嵌运行时**） |
@@ -34,7 +34,7 @@ Endstone 的 dll 仍不在构建链里：`pnpm release:pack -- --only endstone` 
 输入与输出：
 
 - 输入：`bridge/embedded/dist/index.mjs`、Node 官方 **三平台** dist（`win-x64` 走 `.zip`，`linux-x64` / `linux-arm64` 走 `.tar.gz`）、`@napuketto/cli`（版本精确 pin 在 `bridge/embedded/package.json`）。
-- 输出目录（`defaultEmbedTargets` 单一来源）：`platforms/je/{paper,fabric}/src/main/resources/embedded/`，两份内容相同。
+- 输出目录（`defaultEmbedStageDir` 单一来源）：`.cache/embedded-stage/`，Paper / Fabric Gradle `processResources`、Endstone 发布分片与 `smoke:handshake` 统一只读消费。
 - 文件：`node-win-x64.exe`、`node-linux-x64`、`node-linux-arm64`、`index.mjs`、`NODE_LICENSE`、`manifest.json`、`napuketto.zip`、`NAPUKETTO_LICENSES`。
 
 `manifest.json`（schemaVersion 2）形状：

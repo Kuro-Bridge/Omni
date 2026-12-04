@@ -43,7 +43,7 @@ pnpm check              # 一条入口（pre-commit 同款）：pnpm -r build �
                         #   + 根 tsc（bridge/*）+ lse typecheck + docs 门禁（旧 scope 口径清零
                         #   + md 死链）+ 版本对齐门禁 + 内嵌 Node 版本门禁
 pnpm check:docs         # docs 两道门禁单跑（已含在 pnpm check，列出便于定位）
-pnpm check:versions     # 版本对齐门禁：bridge 六点 1.0.0 + 协议两份（锚 = 已安装 npm 包
+pnpm check:versions     # 版本对齐门禁：bridge 九点 1.0.0（含 LSE）+ 协议两份（锚 = 已安装 npm 包
                         #   @kuro-bridge/protocol 清单 version，ADR-034/035，已含在 pnpm check）
 pnpm check:runtime      # 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types /
                         #   全部 setup-node 工作流 / embed.ts 不写字面量，ADR-044，已含在 pnpm check）
@@ -60,7 +60,7 @@ pnpm smoke:handshake    # 原生冒烟：宿主平台二进制 --version → IPC
 pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（toolings/packaging/release.ts；--only jar|lse|endstone 分片）
 ```
 
-**构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `toolings/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，产出进 `platforms/je/paper/src/main/resources/embedded/`）→ `gradle :paper:shadowJar`。本地 `pnpm build:jar` 经 `toolings/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar）。
+**构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `toolings/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `toolings/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
 
 **CI（ADR-032，结构经 ADR-035 结论 4 简化，ADR-046 增 embed 冒烟）**：`.github/workflows/ci.yml` 四 job——ts job 只检出本仓，跑 `pnpm check && pnpm test`（check 链自含 build 首环，与本地 pre-commit 同构；lefthook 串行 check → test，ADR-035）；java job 经 mise 提供 JDK 25 跑 `gradlew build`；endstone job 于 windows runner 跑 portable 层 `cmake --preset core && cmake --build --preset core && ctest --preset core`（本地等价 = `pnpm build:endstone`）；embed job 三平台矩阵（ubuntu / ubuntu-24.04-arm / windows）各嵌本平台目标后跑 `pnpm smoke:handshake`（本地等价 = `KUROBRIDGE_EMBED_TARGETS=<平台> pnpm build:embed && pnpm smoke:handshake`）。push main / PR 触发。发布走 `.github/workflows/release.yml`（tag `v*` 触发，分片构建 + 重算 SHA256SUMS）。
 

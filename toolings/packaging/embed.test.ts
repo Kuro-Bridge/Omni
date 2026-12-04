@@ -249,11 +249,8 @@ describe("resolveEmbedTargets（KUROBRIDGE_EMBED_TARGETS 覆盖）", () => {
 });
 
 describe("defaultEmbedTargets", () => {
-    it("覆盖 paper 与 fabric 两平台的 embedded 资源目录（嵌入目标 SSOT）", () => {
-        expect(defaultEmbedTargets("/repo")).toEqual([
-            join("/repo", "platforms", "je", "paper", "src", "main", "resources", "embedded"),
-            join("/repo", "platforms", "je", "fabric", "src", "main", "resources", "embedded"),
-        ]);
+    it("指向单一共享 staging 目录 .cache/embedded-stage（嵌入目标 SSOT）", () => {
+        expect(defaultEmbedTargets("/repo")).toEqual([join("/repo", ".cache", "embedded-stage")]);
     });
 });
 

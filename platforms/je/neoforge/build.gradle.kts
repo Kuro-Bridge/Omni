@@ -15,14 +15,6 @@ dependencies {
     // NeoForge 依赖由 moddev 插件管理，compileOnly 经插件注入
 }
 
-// 苛刻度：Spotless(Palantir)（ADR-011）
-spotless {
-    java {
-        palantirJavaFormat("2.71.0") // JDK 25 兼容：>=2.71.0 才能用新版 javac 内部 API（spotless#2625）
-        target("src/**/*.java")
-    }
-}
-
 // TODO(neoforge)：moddev 插件配置（版本基线 + 发布名）
 // neoForge {
 //     version = "21.1.x"          // 对应 MC 1.21.x

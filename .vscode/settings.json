@@ -1,4 +1,18 @@
 {
     "js/ts.experimental.useTsgo": true,
-    "cmake.sourceDirectory": "C:/Dev/MC-Ecosystem/KuroAdapter/platforms/be/endstone"
+    "cmake.sourceDirectory": "${workspaceFolder}/platforms/be/endstone",
+    "files.watcherExclude": {
+        "**/.cache/**": true,
+        "**/dist-release/**": true,
+        "**/platforms/je/.gradle/**": true,
+        "**/platforms/je/**/build/**": true,
+        "**/platforms/be/endstone/build/**": true
+    },
+    "search.exclude": {
+        "**/.cache/**": true,
+        "**/dist-release/**": true,
+        "**/platforms/je/.gradle/**": true,
+        "**/platforms/je/**/build/**": true,
+        "**/platforms/be/endstone/build/**": true
+    }
 }

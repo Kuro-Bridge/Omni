@@ -2,11 +2,16 @@
     "recommendations": [
         // 1. UI & Icons
         "pkief.material-icon-theme",
-        // 2. Editor Styles
+        // 2. Editor Styles & TS
         "editorconfig.editorconfig",
         "biomejs.biome",
-        // 3. Languages & Formats
         "tamasfe.even-better-toml",
-        "typescriptteam.native-preview"
+        "typescriptteam.native-preview",
+        // 3. Java / Gradle（修改 platforms/je 时按需安装）
+        "vscjava.vscode-java-pack",
+        "vscjava.vscode-gradle",
+        // 4. C++ / CMake（修改 platforms/be/endstone 时按需安装）
+        "ms-vscode.cmake-tools",
+        "llvm-vs-code-extensions.vscode-clangd"
     ]
 }

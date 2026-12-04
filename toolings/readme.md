@@ -9,7 +9,7 @@
 |---|---|---|
 | `gates/check-docs-scope.ts` | `pnpm check:docs` | 旧 npm scope 口径门禁（ADR-030） |
 | `gates/check-docs-links.ts` | `pnpm check:docs` | 全仓 `*.md` 相对链接死链门禁 |
-| `gates/check-versions.ts` | `pnpm check:versions` | 版本对齐：bridge 六点 + 协议两份（锚 = 已安装 npm 包清单 version，ADR-034/035） |
+| `gates/check-versions.ts` | `pnpm check:versions` | 版本对齐：bridge 九点（含 LSE）+ 协议两份（锚 = 已安装 npm 包清单 version，ADR-034/035） |
 | `gates/check-runtime-versions.ts` | `pnpm check:runtime` | 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types 主版本 / 全部 setup-node 工作流 / embed.ts 不写字面量，ADR-044） |
 | `gates/lib/repo-walk.ts` | ——（被两个 docs 门禁共用） | 遍历/跳过语义单一权威 |
 
@@ -31,7 +31,7 @@
 | 脚本 | 入口 | 作用 |
 |---|---|---|
 | `packaging/build-jar.ts` | `pnpm build:jar` | 全链路编排：`pnpm -r build` → embed.ts → `:paper:shadowJar` → `:fabric:remapJar` |
-| `packaging/embed.ts` | `pnpm build:embed`（`build:jar` 第二步） | 三平台 node + bridge/embedded 产物 + napuketto 嵌包进各平台 resources（产物目录 SSOT = `defaultEmbedTargets`；清单 v2） |
+| `packaging/embed.ts` | `pnpm build:embed`（`build:jar` 第二步） | 三平台 node + bridge/embedded 产物 + napuketto 嵌包进共享 staging 目录 `.cache/embedded-stage/`（SSOT = `defaultEmbedStageDir`；清单 v2） |
 | `packaging/tar.ts` | ——（被 embed.ts 引用） | 零依赖 tar.gz 单条目读取（ustar prefix / PAX / GNU LongName / 校验和），Linux 归档取件用 |
 | `packaging/release.ts` | `pnpm release:pack` | 发布产物收拢 + 校验 + SHA256SUMS；`--only jar\|lse\|endstone` 分片 |
 | `packaging/embed.test.ts` | `pnpm test` | 打包纯逻辑单测（下载器可注入，不发真网；含 tar 边界与目标覆盖） |

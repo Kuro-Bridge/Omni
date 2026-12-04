@@ -2,9 +2,10 @@
  * toolings/packaging/embed.ts —— 嵌入式打包工具（MVP 阶段二；MVP-4 扩展 napuketto 嵌包）
  *
  * 职责：按 toolings/runtime-manifest.json 的目标清单下载/校验 node 官方 dist → 每平台只取
- * 一个 node 二进制（+ 一份共用 LICENSE），连同 bridge/embedded/dist/index.mjs 产出到各平台
- * 模块的 src/main/resources/embedded/（paper + fabric，目标目录 SSOT 见 defaultEmbedTargets；
- * 产物契约 = :core EmbeddedRuntime 消费的 manifest.json v2：shared / runtimes 两段）。
+ * 一个 node 二进制（+ 一份共用 LICENSE），连同 bridge/embedded/dist/index.mjs 产出到仓库共享
+ * staging 目录 `.cache/embedded-stage/`（SSOT 见 toolings/lib/runtime.ts defaultEmbedStageDir；
+ * Paper / Fabric Gradle、release.ts 与 smoke 脚本统一只读消费；产物契约 = :core EmbeddedRuntime
+ * 消费的 manifest.json v2：shared / runtimes 两段）。
  * MVP-4（ADR-029）：另收集 @napuketto/cli 依赖树（npm 安装到缓存，真实文件非 symlink）→
  * 单一 zip 资源 napuketto.zip + 许可聚合 NAPUKETTO_LICENSES → 进 manifest 的 napukettoZip。
  *
@@ -31,7 +32,7 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateRawSync, inflateRawSync } from "node:zlib";
 
-import { readRuntimeManifest, resolveEmbedTargets } from "../lib/runtime.ts";
+import { defaultEmbedStageDir, readRuntimeManifest, resolveEmbedTargets } from "../lib/runtime.ts";
 import { extractTarGzEntry } from "./tar.ts";
 
 /** 仓库根（模块级：版本 SSOT 读取与 CLI 入口共用，避免二次推导）。 */
@@ -137,7 +138,7 @@ export interface EmbeddedManifestV2 {
 export interface EmbedOptions {
     /** bridge/embedded/dist/index.mjs（须先 pnpm -r build）。 */
     distBundle: string;
-    /** 产物目录（各平台模块的 src/main/resources/embedded，见 defaultEmbedTargets）。 */
+    /** 产物目录（默认共享 staging 目录 .cache/embedded-stage，见 defaultEmbedTargets）。 */
     outDir: string;
     /** zip / tar.gz / SHASUMS256.txt / napuketto 依赖树缓存目录。 */
     cacheDir: string;
@@ -956,15 +957,11 @@ function readCentralDirectory(zip: Buffer): ZipEntry[] {
 // ---- CLI 入口（被 import 时不执行） ----
 
 /**
- * 嵌入目标清单（SSOT）：paper 与 fabric 各一份同内容产物——manifest 契约不变，
- * :core EmbeddedRuntime 原样消费（多平台共享同一解压链，platforms/je/fabric/docs/design.md §6）。
- * 新增平台 = 在此追加一行 + build-jar.ts 追加对应 gradle 构件步骤。
+ * 嵌入目标清单（SSOT）：单一共享 staging 目录 `.cache/embedded-stage/`——Paper / Fabric Gradle
+ * processResources、Endstone release 与 smoke 脚本统一只读消费，不再向源码树双写。
  */
 export function defaultEmbedTargets(repoRoot: string): string[] {
-    return [
-        join(repoRoot, "platforms", "je", "paper", "src", "main", "resources", "embedded"),
-        join(repoRoot, "platforms", "je", "fabric", "src", "main", "resources", "embedded"),
-    ];
+    return [defaultEmbedStageDir(repoRoot)];
 }
 
 async function runCli(): Promise<void> {
