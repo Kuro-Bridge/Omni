@@ -229,8 +229,8 @@ importers:
   bridge/core:
     dependencies:
       '@kuro-bridge/protocol':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^1.0.0
+        version: 1.0.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -248,8 +248,8 @@ importers:
         specifier: workspace:*
         version: link:../core
       '@kuro-bridge/protocol':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^1.0.0
+        version: 1.0.0
       '@napuketto/cli':
         specifier: 0.15.10
         version: 0.15.10
@@ -273,8 +273,8 @@ importers:
         specifier: workspace:*
         version: link:../../../bridge/core
       '@kuro-bridge/protocol':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^1.0.0
+        version: 1.0.0
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -567,8 +567,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kuro-bridge/protocol@0.4.1':
-    resolution: {integrity: sha512-zv5/3IhPfhuekRwZTPdWA6cyO0wy3ntybLOephNuKxFHiD407ZtmYoby6y8n1a6W8EmvBnoytNDlwKr9t5utMw==}
+  '@kuro-bridge/protocol@1.0.0':
+    resolution: {integrity: sha512-GISncJOAiE8JS9NXF/d4G8jEIaL+Gbn4yi/LWWBfqclVXd8oyNMZuE6W9P37WptZB3xcQEiWA4x4f5IOekw/qQ==}
     engines: {node: '>=22.18.0'}
     hasBin: true
 
@@ -2072,7 +2072,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@kuro-bridge/protocol@0.4.1':
+  '@kuro-bridge/protocol@1.0.0':
     dependencies:
       zod: 4.6.7
 

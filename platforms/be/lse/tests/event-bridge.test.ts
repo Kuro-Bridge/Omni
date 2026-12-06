@@ -180,7 +180,7 @@ describe("游戏事件 → 事件帧（通道开启时逐事件发出）", () =>
         const parsed = playerDeathEventFrame.safeParse(sentFrame(sent, 0));
         expect(parsed.success).toBe(true);
         if (parsed.success) {
-            expect(parsed.data.body).toEqual({ player: "Steve", message: "" });
+            expect(parsed.data.body).toEqual({ playerName: "Steve", message: "" });
         }
         bridge.uninstall();
     });

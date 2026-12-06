@@ -79,7 +79,7 @@ describe("KurobridgeServer 握手", () => {
         });
     });
 
-    it("协议版本不匹配 → hello_ack error + 关连接（1002）", () => {
+    it("协议版本不匹配 → hello_ack error + code + 关连接（1002）", () => {
         const { server, ws, logger } = makeServer();
         const conn = new FakeWsConnection();
         ws.accept(conn);
@@ -88,9 +88,53 @@ describe("KurobridgeServer 握手", () => {
         expect(server.establishedPeerCount).toBe(0);
         const ack = JSON.parse(conn.sent[0] ?? "{}");
         expect(ack.body.ok).toBe(false);
-        expect(ack.body.reason).toContain("mismatch");
+        expect(ack.body.error).toContain("mismatch");
+        expect(ack.body.code).toBe("PROTOCOL_VERSION_MISMATCH");
         expect(conn.closed?.code).toBe(1002);
         expect(logger.warns.length).toBeGreaterThan(0);
+    });
+
+    it("非法 hello（如空 token / 缺 id）→ 不回 hello_ack，立即 close 1002", () => {
+        const { server, ws } = makeServer();
+        const conn = new FakeWsConnection();
+        ws.accept(conn);
+        conn.receive(
+            JSON.stringify({
+                header: { type: "hello", id: UUID },
+                body: {
+                    peerId: "peer-1",
+                    platform: "stub",
+                    version: "1.0.0",
+                    protocolVersion: PROTOCOL_VERSION,
+                    token: "",
+                },
+            }),
+        );
+
+        expect(server.establishedPeerCount).toBe(0);
+        expect(conn.sent).toHaveLength(0);
+        expect(conn.closed?.code).toBe(1002);
+    });
+
+    it("能力协商：hello.capabilities 取交集去重并忽略未知能力", () => {
+        const { ws } = makeServer();
+        const conn = new FakeWsConnection();
+        ws.accept(conn);
+        conn.receive(
+            JSON.stringify({
+                header: { type: "hello", id: UUID },
+                body: {
+                    peerId: "peer-1",
+                    platform: "stub",
+                    version: "1.0.0",
+                    protocolVersion: PROTOCOL_VERSION,
+                    capabilities: ["command_streaming", "unknown_future_cap", "command_streaming"],
+                },
+            }),
+        );
+        const ack = JSON.parse(conn.sent[0] ?? "{}");
+        expect(ack.body.ok).toBe(true);
+        expect(ack.body.capabilities).toEqual(["command_streaming"]);
     });
 
     it("重复 hello 被忽略（不二次握手）", () => {
@@ -310,23 +354,25 @@ describe("KurobridgeServer 帧容错与生命周期", () => {
     });
 });
 
-describe("KurobridgeServer 版本协商兼容区间（v0.3.0，ADR-026）", () => {
-    it("0.2.0 旧对端连 0.3.0 服务端：主版本相同 → 兼容可握手", () => {
+describe("KurobridgeServer 版本协商兼容区间（1.0.0，ADR-026）", () => {
+    it("1.2.0 同主版本对端连 1.0.0 服务端：主版本相同 → 兼容可握手", () => {
         const { server, ws } = makeServer();
         const conn = new FakeWsConnection();
         ws.accept(conn);
-        conn.receive(helloText("0.2.0"));
+        conn.receive(helloText("1.2.0"));
         expect(server.establishedPeerCount).toBe(1);
         expect(JSON.parse(conn.sent[0] ?? "{}").body.ok).toBe(true);
     });
 
-    it("1.x 对端：主版本不同 → 拒绝（hello_ack error + 1002）", () => {
+    it("0.x / 2.x 对端：主版本不同 → 拒绝（hello_ack error + PROTOCOL_VERSION_MISMATCH + 1002）", () => {
         const { server, ws } = makeServer();
         const conn = new FakeWsConnection();
         ws.accept(conn);
-        conn.receive(helloText("1.0.0"));
+        conn.receive(helloText("0.5.0"));
         expect(server.establishedPeerCount).toBe(0);
-        expect(JSON.parse(conn.sent[0] ?? "{}").body.ok).toBe(false);
+        const ack = JSON.parse(conn.sent[0] ?? "{}");
+        expect(ack.body.ok).toBe(false);
+        expect(ack.body.code).toBe("PROTOCOL_VERSION_MISMATCH");
         expect(conn.closed?.code).toBe(1002);
     });
 
@@ -334,20 +380,20 @@ describe("KurobridgeServer 版本协商兼容区间（v0.3.0，ADR-026）", () =
         const { ws } = makeServer();
         const conn = new FakeWsConnection();
         ws.accept(conn);
-        conn.receive(helloText("0.2.0"));
+        conn.receive(helloText("1.2.0"));
         expect(JSON.parse(conn.sent[0] ?? "{}").body.protocolVersion).toBe(PROTOCOL_VERSION);
     });
 });
 
-describe("KurobridgeServer 鉴权 token（v0.3.0）", () => {
-    it("配置非空 token：hello 未带 token → auth failed + close 1008", () => {
+describe("KurobridgeServer 鉴权 token（1.0.0）", () => {
+    it("配置非空 token：hello 未带 token → auth failed + AUTH_FAILED + close 1008", () => {
         const { server, ws } = makeServer(undefined, "s3cret");
         const conn = new FakeWsConnection();
         ws.accept(conn);
         conn.receive(helloText());
         expect(server.establishedPeerCount).toBe(0);
         const ack = JSON.parse(conn.sent[0] ?? "{}");
-        expect(ack.body).toEqual({ ok: false, reason: "auth failed" });
+        expect(ack.body).toEqual({ ok: false, error: "auth failed", code: "AUTH_FAILED" });
         expect(conn.closed?.code).toBe(1008);
     });
 
@@ -409,8 +455,8 @@ describe("KurobridgeServer 鉴权 token（v0.3.0）", () => {
     });
 });
 
-describe("KurobridgeServer 未知帧容忍（v0.3.0，ADR-026）", () => {
-    it("未知请求帧（带 id）→ 回同 id 的 <type>_result ok:false，不断连", () => {
+describe("KurobridgeServer 未知帧容忍（1.0.0，ADR-026）", () => {
+    it("未知请求帧（带 id）→ 回同 id 的 <type>_result ok:false + UNKNOWN_FRAME_TYPE，不断连", () => {
         const { ws, logger } = makeServer();
         const conn = establishedConn(ws);
         conn.receive(
@@ -419,7 +465,7 @@ describe("KurobridgeServer 未知帧容忍（v0.3.0，ADR-026）", () => {
         const reply = JSON.parse(conn.sent[1] ?? "{}");
         expect(reply).toEqual({
             header: { type: "stub_unknown_result", id: UUID },
-            body: { ok: false, error: "unknown frame type" },
+            body: { ok: false, error: "unknown frame type", code: "UNKNOWN_FRAME_TYPE" },
         });
         expect(conn.closed).toBeNull();
         expect(logger.debugs.some((m) => m.includes("未知请求帧"))).toBe(true);
@@ -444,18 +490,36 @@ describe("KurobridgeServer 未知帧容忍（v0.3.0，ADR-026）", () => {
         expect(conn.closed).toBeNull();
     });
 
-    it("未知请求帧的容忍在握手前同样生效（无状态依赖）", () => {
+    it("握手完成前收到未知请求帧 → 静默丢弃、不回执（1.0.0 握手步骤 3 防探测）", () => {
         const { ws } = makeServer();
         const conn = new FakeWsConnection();
         ws.accept(conn);
         conn.receive(JSON.stringify({ header: { type: "probe", id: UUID }, body: null }));
-        expect(JSON.parse(conn.sent[0] ?? "{}").header.type).toBe("probe_result");
+        expect(conn.sent).toHaveLength(0);
+        expect(conn.closed).toBeNull();
+    });
+
+    it("已握手已知请求帧（query/command）参数校验失败且含合法 id → 回 INVALID_PARAMS 不断连", () => {
+        const { ws } = makeServer();
+        const conn = establishedConn(ws);
+        conn.receive(
+            JSON.stringify({ header: { type: "query", id: UUID }, body: { kind: "worlds" } }),
+        );
+        const reply = JSON.parse(conn.sent[1] ?? "{}");
+        expect(reply).toEqual({
+            header: { type: "query_result", id: UUID },
+            body: {
+                ok: false,
+                error: "invalid params for query",
+                code: "INVALID_PARAMS",
+            },
+        });
         expect(conn.closed).toBeNull();
     });
 });
 
-describe("KurobridgeServer query 本地作答（v0.3.0）", () => {
-    it("query bindings → ok:true data 为绑定快照（闭包实时取值）", () => {
+describe("KurobridgeServer query 本地作答（1.0.0 判别联合体）", () => {
+    it("query bindings → ok:true kind=bindings data 为绑定快照（闭包实时取值）", () => {
         const { ws } = makeServer();
         const conn = establishedConn(ws);
         conn.receive(
@@ -463,10 +527,10 @@ describe("KurobridgeServer query 本地作答（v0.3.0）", () => {
         );
         const reply = JSON.parse(conn.sent[1] ?? "{}");
         expect(reply.header.type).toBe("query_result");
-        expect(reply.body).toEqual({ ok: true, data: CHANNELS });
+        expect(reply.body).toEqual({ ok: true, kind: "bindings", data: CHANNELS });
     });
 
-    it("query status：从未收到 status → ok:false no status yet", () => {
+    it("query status：从未收到 status → ok:false no status yet + UNAVAILABLE", () => {
         const { ws } = makeServer();
         const conn = establishedConn(ws);
         conn.receive(
@@ -475,20 +539,55 @@ describe("KurobridgeServer query 本地作答（v0.3.0）", () => {
         expect(JSON.parse(conn.sent[1] ?? "{}").body).toEqual({
             ok: false,
             error: "no status yet",
+            code: "UNAVAILABLE",
         });
     });
 
-    it("query status：sendStatus 之后 → 缓存的最近一帧快照", () => {
+    it("query status：sendStatus 之后 → 缓存的最近一帧快照（含 kind=status）", () => {
         const { server, ws } = makeServer();
         const conn = establishedConn(ws);
-        server.sendStatus({ tps: 19.8, onlinePlayers: 3, uptimeSeconds: 120 });
+        server.sendStatus({
+            tps: 19.8,
+            onlinePlayers: 3,
+            uptimeSeconds: 120,
+            players: ["Steve", "Alex"],
+        });
         conn.receive(
             JSON.stringify({ header: { type: "query", id: UUID }, body: { kind: "status" } }),
         );
         const reply = JSON.parse(conn.sent[2] ?? "{}");
         expect(reply.body).toEqual({
             ok: true,
-            data: { tps: 19.8, onlinePlayers: 3, uptimeSeconds: 120 },
+            kind: "status",
+            data: { tps: 19.8, onlinePlayers: 3, uptimeSeconds: 120, players: ["Steve", "Alex"] },
+        });
+    });
+
+    it("query players：有 players 快照时回 ok:true kind=players；缺失时回 UNAVAILABLE", () => {
+        const { server, ws } = makeServer();
+        const conn = establishedConn(ws);
+        conn.receive(
+            JSON.stringify({ header: { type: "query", id: UUID }, body: { kind: "players" } }),
+        );
+        expect(JSON.parse(conn.sent[1] ?? "{}").body).toEqual({
+            ok: false,
+            error: "no players snapshot yet",
+            code: "UNAVAILABLE",
+        });
+
+        server.sendStatus({
+            tps: 20,
+            onlinePlayers: 1,
+            uptimeSeconds: 10,
+            players: ["Steve"],
+        });
+        conn.receive(
+            JSON.stringify({ header: { type: "query", id: UUID }, body: { kind: "players" } }),
+        );
+        expect(JSON.parse(conn.sent[3] ?? "{}").body).toEqual({
+            ok: true,
+            kind: "players",
+            data: ["Steve"],
         });
     });
 });
@@ -539,7 +638,7 @@ describe("KurobridgeServer command 分发（v0.3.0）", () => {
         expect(reply.body.error).toContain("响应超时");
     });
 
-    it("未注册 handler → ok:false command handler not available", () => {
+    it("未注册 handler → ok:false command handler not available + UNAVAILABLE", () => {
         const { ws } = makeServer();
         const conn = establishedConn(ws);
         conn.receive(
@@ -551,6 +650,7 @@ describe("KurobridgeServer command 分发（v0.3.0）", () => {
         expect(JSON.parse(conn.sent[1] ?? "{}").body).toEqual({
             ok: false,
             error: "command handler not available",
+            code: "UNAVAILABLE",
         });
     });
 

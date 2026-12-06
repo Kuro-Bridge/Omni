@@ -28,6 +28,7 @@ import {
     type CommandResultBody,
     commandFrame,
     type DeathBody,
+    ERROR_CODES,
     encodeFrame,
     type FrameHeader,
     type GameChatBody,
@@ -35,6 +36,8 @@ import {
     helloFrame,
     isProtocolVersionCompatible,
     type JoinBody,
+    KNOWN_CAPABILITIES,
+    type KnownErrorCode,
     type LeaveBody,
     type PlatformChatBody,
     PROTOCOL_VERSION,
@@ -42,8 +45,12 @@ import {
     platformChatFrame,
     type QueryBody,
     queryFrame,
+    type ServerStartBody,
+    type ServerStopBody,
     type StatusBody,
+    type StatusSnapshot,
     WS_INBOUND_TYPES,
+    type WsInboundType,
     wireFrameSchema,
 } from "@kuro-bridge/protocol";
 
@@ -70,12 +77,17 @@ export interface ServerTimeouts {
 
 export const DEFAULT_HELLO_TIMEOUT_MS = 10_000;
 export const DEFAULT_IDLE_TIMEOUT_MS = 30_000;
+/** command_result 流式分片默认每片行数（仅协商出 command_streaming 且输出超出阈值时启用；0 = 禁用自动分片） */
+export const DEFAULT_COMMAND_CHUNK_SIZE = 50;
 
-/** 单个对端连接的状态（握手状态机 + 超时定时器） */
+const KNOWN_INBOUND_TYPE_SET: ReadonlySet<string> = new Set<WsInboundType>(WS_INBOUND_TYPES);
+
+/** 单个对端连接的状态（握手状态机 + 能力集 + 超时定时器） */
 interface PeerState {
     readonly connection: WsConnection;
     established: boolean;
     peerId: string | null;
+    negotiatedCapabilities: ReadonlySet<string>;
     helloTimer: CancelFn | null;
     idleTimer: CancelFn | null;
 }
@@ -87,6 +99,10 @@ export interface ServerOptions {
     readonly channelBindings: () => string[];
     /** 超时阈值（缺省 hello 10s / idle 30s；0 禁用） */
     readonly timeouts?: ServerTimeouts;
+    /** 服务端声明支持的可选能力（1.0.0 交集协商；缺省 ["command_streaming"]） */
+    readonly capabilities?: readonly string[];
+    /** command_result 自动分段行数阈值（缺省 50；0 禁用自动分片） */
+    readonly commandChunkSize?: number;
 }
 
 export class KurobridgeServer {
@@ -95,12 +111,14 @@ export class KurobridgeServer {
     private readonly channelBindings: () => string[];
     private readonly helloTimeoutMs: number;
     private readonly idleTimeoutMs: number;
+    private readonly supportedCapabilities: ReadonlySet<string>;
+    private readonly commandChunkSize: number;
     private readonly peers = new Set<PeerState>();
     private platformChatHandler: ((body: PlatformChatBody) => void) | null = null;
     /** command 请求的业务处理（管理员判定 + IPC 执行在 Relay，server 零业务） */
     private commandHandler: ((body: CommandBody) => Promise<CommandResultBody>) | null = null;
-    /** 最近一帧 status 快照（query status 本地作答用；null = 尚未收到过） */
-    private latestStatus: StatusBody | null = null;
+    /** 最近一帧 status 快照（query status / players 本地作答用；null = 尚未收到过） */
+    private latestStatus: StatusSnapshot | null = null;
 
     constructor(options: ServerOptions) {
         this.context = options.context;
@@ -108,6 +126,10 @@ export class KurobridgeServer {
         this.channelBindings = options.channelBindings;
         this.helloTimeoutMs = options.timeouts?.helloTimeoutMs ?? DEFAULT_HELLO_TIMEOUT_MS;
         this.idleTimeoutMs = options.timeouts?.idleTimeoutMs ?? DEFAULT_IDLE_TIMEOUT_MS;
+        this.supportedCapabilities = new Set(
+            options.capabilities ?? [KNOWN_CAPABILITIES.COMMAND_STREAMING],
+        );
+        this.commandChunkSize = options.commandChunkSize ?? DEFAULT_COMMAND_CHUNK_SIZE;
         this.wsServer.onConnection((connection) => {
             this.handleConnection(connection);
         });
@@ -154,13 +176,18 @@ export class KurobridgeServer {
         return this.sendToEstablished(encodeFrame({ type: "leave", body }));
     }
 
-    /** 服务器状态事件（全服状态，无频道）。顺带更新 query status 的本地缓存。返回送达数。 */
+    /** 服务器状态事件（全服状态，无频道）。顺带更新 query status / players 的本地缓存。返回送达数。 */
     sendStatus(body: StatusBody): number {
-        this.latestStatus = body;
+        this.latestStatus = {
+            tps: body.tps,
+            onlinePlayers: body.onlinePlayers,
+            uptimeSeconds: body.uptimeSeconds,
+            ...(body.players === undefined ? {} : { players: body.players }),
+        };
         return this.sendToEstablished(encodeFrame({ type: "status", body }));
     }
 
-    /** 玩家死亡事件（上层按绑定频道逐频道调用，v0.3.0）。返回送达数。 */
+    /** 玩家死亡事件（上层按绑定频道逐频道调用，v0.3.0 / 1.0.0 playerName）。返回送达数。 */
     sendDeath(body: DeathBody): number {
         return this.sendToEstablished(encodeFrame({ type: "death", body }));
     }
@@ -168,6 +195,16 @@ export class KurobridgeServer {
     /** 绑定表变更推送（配置变更时发给已握手对端，ADR-004）。返回送达数。 */
     sendBindingsUpdated(body: BindingsUpdatedBody): number {
         return this.sendToEstablished(encodeFrame({ type: "bindings_updated", body }));
+    }
+
+    /** 服务器启动就绪通知（1.0.0 全服生命周期事件，无频道）。返回送达数。 */
+    sendServerStart(body: ServerStartBody = {}): number {
+        return this.sendToEstablished(encodeFrame({ type: "server_start", body }));
+    }
+
+    /** 服务器即将关闭通知（1.0.0 全服生命周期事件，无频道）。返回送达数。 */
+    sendServerStop(body: ServerStopBody = {}): number {
+        return this.sendToEstablished(encodeFrame({ type: "server_stop", body }));
     }
 
     /** 当前已握手对端数（观测/测试用） */
@@ -200,6 +237,7 @@ export class KurobridgeServer {
             connection,
             established: false,
             peerId: null,
+            negotiatedCapabilities: new Set(),
             helloTimer: null,
             idleTimer: null,
         };
@@ -276,22 +314,61 @@ export class KurobridgeServer {
         }
         const { type, id } = wire.data.header;
         if (type === "hello") {
-            const parsed = helloFrame.safeParse(raw);
-            if (parsed.success) {
-                this.handleHello(peer, parsed.data.id, parsed.data.body);
-                return;
-            }
-        } else if (!WS_INBOUND_TYPES.includes(type)) {
+            this.handleHelloRaw(peer, raw, text);
+            return;
+        }
+        if (!peer.established) {
+            // 1.0.0 握手步骤 3：握手完成前任何非 hello 帧（含未知帧）静默丢弃，不得回执
+            this.context.logger.warn(`握手完成前收到 ${type}，丢弃`);
+            return;
+        }
+        if (!KNOWN_INBOUND_TYPE_SET.has(type)) {
             this.handleUnknownFrame(peer, type, id);
             return;
-        } else {
-            if (!peer.established) {
-                this.context.logger.warn(`握手完成前收到 ${type}，丢弃`);
-                return;
-            }
-            if (this.handleEstablishedFrame(peer, wire.data, raw)) {
-                return;
-            }
+        }
+        if (this.handleEstablishedFrame(peer, wire.data, raw)) {
+            return;
+        }
+        this.handleInvalidKnownFrame(peer, type, id, text);
+    }
+
+    /** hello 帧原始校验：已握手重复 hello 忽略；未握手非法 hello 直接 close 1002 不回 hello_ack */
+    private handleHelloRaw(peer: PeerState, raw: unknown, text: string): void {
+        if (peer.established) {
+            this.context.logger.warn(`对端 ${this.describePeer(peer)} 重复 hello，忽略`);
+            return;
+        }
+        const parsed = helloFrame.safeParse(raw);
+        if (parsed.success) {
+            this.handleHello(peer, parsed.data.id, parsed.data.body);
+            return;
+        }
+        this.cancelTimers(peer);
+        peer.connection.close(CLOSE_PROTOCOL_ERROR, "invalid hello");
+        this.context.logger.warn(`对端 hello 帧校验失败，关闭连接：${text.slice(0, 200)}`);
+    }
+
+    /** 已知帧具体校验失败：含合法 UUID id 的非 hello 请求帧（command/query）回 INVALID_PARAMS，其余 warn 丢弃 */
+    private handleInvalidKnownFrame(
+        peer: PeerState,
+        type: string,
+        id: string | undefined,
+        text: string,
+    ): void {
+        if (id !== undefined && (type === "command" || type === "query")) {
+            this.context.logger.warn(`对端 ${type} 帧参数校验失败，回执 INVALID_PARAMS`);
+            peer.connection.send(
+                encodeFrame({
+                    type: `${type}_result`,
+                    id,
+                    body: {
+                        ok: false,
+                        error: `invalid params for ${type}`,
+                        code: ERROR_CODES.INVALID_PARAMS,
+                    },
+                }),
+            );
+            return;
         }
         this.context.logger.warn(`对端 ${type} 帧校验失败，丢弃：${text.slice(0, 200)}`);
     }
@@ -362,7 +439,11 @@ export class KurobridgeServer {
             encodeFrame({
                 type: `${type}_result`,
                 id,
-                body: { ok: false, error: "unknown frame type" },
+                body: {
+                    ok: false,
+                    error: "unknown frame type",
+                    code: ERROR_CODES.UNKNOWN_FRAME_TYPE,
+                },
             }),
         );
     }
@@ -376,29 +457,68 @@ export class KurobridgeServer {
                 encodeFrame({
                     type: "command_result",
                     id,
-                    body: { ok: false, error: "command handler not available" },
+                    body: {
+                        ok: false,
+                        error: "command handler not available",
+                        code: ERROR_CODES.UNAVAILABLE,
+                    },
                 }),
             );
             return;
         }
         void handler(body)
             .then((result) => {
-                peer.connection.send(encodeFrame({ type: "command_result", id, body: result }));
+                this.sendCommandResult(peer, id, result);
             })
             .catch((error: unknown) => {
                 const reason = error instanceof Error ? error.message : String(error);
+                const code = reason.includes("超时")
+                    ? ERROR_CODES.TIMEOUT
+                    : ERROR_CODES.INTERNAL_ERROR;
                 this.context.logger.warn(`command 执行失败：${reason}`);
                 peer.connection.send(
                     encodeFrame({
                         type: "command_result",
                         id,
-                        body: { ok: false, error: reason },
+                        body: { ok: false, error: reason, code },
                     }),
                 );
             });
     }
 
-    /** query 请求：core 本地作答（零 IPC）。status 回缓存快照；bindings 回绑定表实时快照 */
+    /** 发送 command_result：协商出 command_streaming 且输出超出分片阈值时自动流式分段，否则单帧返回 */
+    private sendCommandResult(peer: PeerState, id: string, result: CommandResultBody): void {
+        const canStream =
+            result.ok &&
+            result.output !== undefined &&
+            this.commandChunkSize > 0 &&
+            result.output.length > this.commandChunkSize &&
+            peer.negotiatedCapabilities.has(KNOWN_CAPABILITIES.COMMAND_STREAMING);
+        if (!canStream || !result.ok || result.output === undefined) {
+            peer.connection.send(encodeFrame({ type: "command_result", id, body: result }));
+            return;
+        }
+        const totalChunks = Math.ceil(result.output.length / this.commandChunkSize);
+        for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+            const start = chunkIndex * this.commandChunkSize;
+            const slice = result.output.slice(start, start + this.commandChunkSize);
+            peer.connection.send(
+                encodeFrame({
+                    type: "command_result",
+                    id,
+                    body: {
+                        ok: true,
+                        output: slice,
+                        chunkIndex,
+                        totalChunks,
+                        isFinal: chunkIndex === totalChunks - 1,
+                    },
+                }),
+            );
+        }
+    }
+
+    /** query 请求：core 本地作答（零 IPC）。1.0.0 ok 分支按 kind 判别联合体回执 */
     private handleQuery(peer: PeerState, id: string, body: QueryBody): void {
         if (body.kind === "status") {
             const snapshot = this.latestStatus;
@@ -407,13 +527,46 @@ export class KurobridgeServer {
                     encodeFrame({
                         type: "query_result",
                         id,
-                        body: { ok: false, error: "no status yet" },
+                        body: {
+                            ok: false,
+                            error: "no status yet",
+                            code: ERROR_CODES.UNAVAILABLE,
+                        },
                     }),
                 );
                 return;
             }
             peer.connection.send(
-                encodeFrame({ type: "query_result", id, body: { ok: true, data: snapshot } }),
+                encodeFrame({
+                    type: "query_result",
+                    id,
+                    body: { ok: true, kind: "status", data: snapshot },
+                }),
+            );
+            return;
+        }
+        if (body.kind === "players") {
+            const players = this.latestStatus?.players;
+            if (players === undefined) {
+                peer.connection.send(
+                    encodeFrame({
+                        type: "query_result",
+                        id,
+                        body: {
+                            ok: false,
+                            error: "no players snapshot yet",
+                            code: ERROR_CODES.UNAVAILABLE,
+                        },
+                    }),
+                );
+                return;
+            }
+            peer.connection.send(
+                encodeFrame({
+                    type: "query_result",
+                    id,
+                    body: { ok: true, kind: "players", data: players },
+                }),
             );
             return;
         }
@@ -421,26 +574,35 @@ export class KurobridgeServer {
             encodeFrame({
                 type: "query_result",
                 id,
-                body: { ok: true, data: this.channelBindings() },
+                body: { ok: true, kind: "bindings", data: this.channelBindings() },
             }),
         );
     }
 
     private handleHello(peer: PeerState, id: string, body: HelloBody): void {
-        if (peer.established) {
-            this.context.logger.warn(`对端 ${body.peerId} 重复 hello，忽略`);
-            return;
-        }
         if (!isProtocolVersionCompatible(body.protocolVersion, PROTOCOL_VERSION)) {
-            this.rejectHello(peer, id, `protocol version mismatch: peer=${body.protocolVersion}`);
+            this.rejectHello(
+                peer,
+                id,
+                `protocol version mismatch: peer=${body.protocolVersion}`,
+                ERROR_CODES.PROTOCOL_VERSION_MISMATCH,
+            );
             return;
         }
         if (this.context.token !== "" && body.token !== this.context.token) {
-            this.rejectHello(peer, id, "auth failed", CLOSE_POLICY_VIOLATION);
+            this.rejectHello(
+                peer,
+                id,
+                "auth failed",
+                ERROR_CODES.AUTH_FAILED,
+                CLOSE_POLICY_VIOLATION,
+            );
             return;
         }
+        const negotiated = this.negotiateCapabilities(body.capabilities);
         peer.established = true;
         peer.peerId = body.peerId;
+        peer.negotiatedCapabilities = new Set(negotiated);
         peer.helloTimer?.();
         peer.helloTimer = null;
         peer.connection.send(
@@ -453,6 +615,7 @@ export class KurobridgeServer {
                     version: this.context.version,
                     protocolVersion: PROTOCOL_VERSION,
                     channelBindings: this.channelBindings(),
+                    ...(negotiated.length > 0 ? { capabilities: negotiated } : {}),
                 },
             }),
         );
@@ -463,15 +626,34 @@ export class KurobridgeServer {
         );
     }
 
+    /** 交集能力协商（1.0.0）：去重且静默忽略未知能力 */
+    private negotiateCapabilities(clientCapabilities: readonly string[] | undefined): string[] {
+        if (clientCapabilities === undefined || clientCapabilities.length === 0) {
+            return [];
+        }
+        const negotiated: string[] = [];
+        const seen = new Set<string>();
+        for (const capability of clientCapabilities) {
+            if (this.supportedCapabilities.has(capability) && !seen.has(capability)) {
+                seen.add(capability);
+                negotiated.push(capability);
+            }
+        }
+        return negotiated;
+    }
+
     private rejectHello(
         peer: PeerState,
         id: string,
-        reason: string,
-        code: number = CLOSE_PROTOCOL_ERROR,
+        error: string,
+        errorCode: KnownErrorCode,
+        closeCode: number = CLOSE_PROTOCOL_ERROR,
     ): void {
         this.cancelTimers(peer);
-        peer.connection.send(encodeFrame({ type: "hello_ack", id, body: { ok: false, reason } }));
-        peer.connection.close(code, reason);
-        this.context.logger.warn(`握手被拒：${reason}`);
+        peer.connection.send(
+            encodeFrame({ type: "hello_ack", id, body: { ok: false, error, code: errorCode } }),
+        );
+        peer.connection.close(closeCode, error);
+        this.context.logger.warn(`握手被拒：${error}`);
     }
 }

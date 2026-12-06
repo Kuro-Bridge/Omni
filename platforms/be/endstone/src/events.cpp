@@ -57,9 +57,9 @@ void EventBridge::onDeath(endstone::PlayerDeathEvent& event) {
     if (event.getDeathMessage().has_value()) {
         message = messageToPlainText(plugin_.getServer(), *event.getDeathMessage());
     }
-    // 协议字段名即 player（非 playerName，死亡帧命名与 join/quit 不一致已按 SSOT 照办）
+    // 1.0.0 起死亡帧字段对齐为 playerName（与 join/quit 一致）
     ipc->sendEvent("player_death", JsonValue::object({
-                                       {"player", JsonValue::string(event.getPlayer().getName())},
+                                       {"playerName", JsonValue::string(event.getPlayer().getName())},
                                        {"message", JsonValue::string(std::move(message))},
                                    }));
 }

@@ -81,7 +81,7 @@ describe("事件帧编码（壳→shim，事件 header 严禁 id）", () => {
         const parsed = playerDeathEventFrame.safeParse(wire);
         expect(parsed.success).toBe(true);
         if (parsed.success) {
-            expect(parsed.data.body).toEqual({ player: "Steve", message: "" });
+            expect(parsed.data.body).toEqual({ playerName: "Steve", message: "" });
         }
     });
 });

@@ -38,7 +38,7 @@
 import { createInterface } from "node:readline";
 
 const PEER_ID = `stub-${process.pid}`;
-const PROTOCOL_VERSION = "0.3.1";
+const PROTOCOL_VERSION = "1.0.0";
 const WS_SUBPROTOCOL = "kurobridge-ws.v1";
 const STUB_CHANNEL = "stub-channel";
 const HEARTBEAT_INTERVAL_MS = 5000;
@@ -81,20 +81,22 @@ interface AdminSource {
 interface FrameBody {
     ok?: boolean;
     error?: string;
+    code?: string;
+    kind?: string;
     output?: string[];
     data?: unknown;
     serverId?: string;
     protocolVersion?: string;
     channelBindings?: string[];
-    reason?: string;
+    capabilities?: string[];
     channel?: string;
     playerName?: string;
-    player?: string;
     content?: string;
     message?: string;
     tps?: number;
     onlinePlayers?: number;
     uptimeSeconds?: number;
+    players?: string[];
 }
 
 interface InboundFrame {
@@ -203,7 +205,7 @@ async function runAutoSequence(ws: WebSocket): Promise<void> {
     if (autoQuery.length > 0) {
         for (const raw of autoQuery.split(",")) {
             const kind = raw.trim();
-            if (kind !== "status" && kind !== "bindings") {
+            if (kind !== "status" && kind !== "bindings" && kind !== "players") {
                 continue;
             }
             const result = await sendRequestAwait(ws, "query", { kind }, pending, `query: ${kind}`);
@@ -247,8 +249,8 @@ function handleLine(ws: WebSocket, line: string): void {
     }
     if (line.startsWith("query ")) {
         const kind = line.slice("query ".length).trim();
-        if (kind !== "status" && kind !== "bindings") {
-            log("用法：query <status|bindings>");
+        if (kind !== "status" && kind !== "bindings" && kind !== "players") {
+            log("用法：query <status|bindings|players>");
             return;
         }
         void sendRequestAwait(ws, "query", { kind }, pending, `query: ${kind}`).then((result) =>
@@ -347,7 +349,8 @@ function connect(): void {
                     log(`验收自动化序列异常：${String(error)}`);
                 });
             } else {
-                log(`握手被拒：${frame.body.reason}`);
+                const codeSuffix = frame.body.code === undefined ? "" : ` (${frame.body.code})`;
+                log(`握手被拒：${frame.body.error}${codeSuffix}`);
             }
             return;
         }
@@ -364,7 +367,7 @@ function connect(): void {
             return;
         }
         if (type === "death") {
-            log(`收到死亡：[${frame.body.channel}] ${frame.body.player} ${frame.body.message}`);
+            log(`收到死亡：[${frame.body.channel}] ${frame.body.playerName} ${frame.body.message}`);
             return;
         }
         if (type === "status") {

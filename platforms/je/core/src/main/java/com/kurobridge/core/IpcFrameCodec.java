@@ -75,12 +75,12 @@ final class IpcFrameCodec {
     }
 
     /**
-     * 发送玩家死亡事件（v0.3.0）。{@code message} 允许空串——Bukkit 的 deathMessage 可为
-     * null（如 /kill），Java 侧以空串兜底，故协议允许空串（player 仍必填）。
+     * 发送玩家死亡事件（1.0.0 对齐为 {@code playerName}）。{@code message} 允许空串——Bukkit 的
+     * deathMessage 可为 null（如 /kill），Java 侧以空串兜底，故协议允许空串（playerName 仍必填）。
      */
-    static String encodePlayerDeath(String player, String message) {
+    static String encodePlayerDeath(String playerName, String message) {
         ObjectNode body = MAPPER.createObjectNode();
-        body.put("player", player);
+        body.put("playerName", playerName);
         body.put("message", message);
         return encodeEvent(TYPE_PLAYER_DEATH, body);
     }

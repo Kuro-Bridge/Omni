@@ -137,13 +137,13 @@ class IpcFrameCodecTest {
 
     @Test
     void playerDeathEventFrameAllowsEmptyMessage() throws Exception {
-        // deathMessage 可为 null（/kill）→ 空串兜底；player 仍必填
+        // deathMessage 可为 null（/kill）→ 空串兜底；playerName 仍必填（1.0.0 对齐）
         JsonNode empty = parse(IpcFrameCodec.encodePlayerDeath("Steve", ""));
         assertEquals("player_death", empty.path("header").path("type").asText());
         assertFalse(empty.path("header").has("id"), "事件帧严禁携带 id");
-        assertEquals("Steve", empty.path("body").path("player").asText());
+        assertEquals("Steve", empty.path("body").path("playerName").asText());
         assertEquals("", empty.path("body").path("message").asText());
-        assertEquals(2, empty.path("body").size(), "death body 仅 player 与 message");
+        assertEquals(2, empty.path("body").size(), "death body 仅 playerName 与 message");
 
         JsonNode withText = parse(IpcFrameCodec.encodePlayerDeath("Alex", "Alex 被僵尸杀死了"));
         assertEquals("Alex 被僵尸杀死了", withText.path("body").path("message").asText());

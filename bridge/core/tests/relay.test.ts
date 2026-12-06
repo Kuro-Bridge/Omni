@@ -399,14 +399,14 @@ describe("Relay command 请求（v0.3.0：管理员判定 + IPC 透传）", () =
         });
     }
 
-    it("非管理员来源 → command_result ok:false forbidden + warn，不触发 IPC", async () => {
+    it("非管理员来源 → command_result ok:false forbidden + FORBIDDEN + warn，不触发 IPC", async () => {
         const f = makeFixture();
         f.conn.receive(commandText("whitelist list", "stub-channel", "intruder"));
         await Promise.resolve();
         await Promise.resolve();
         const reply = JSON.parse(f.conn.sent[1] ?? "{}");
         expect(reply.header.type).toBe("command_result");
-        expect(reply.body).toEqual({ ok: false, error: "forbidden" });
+        expect(reply.body).toEqual({ ok: false, error: "forbidden", code: "FORBIDDEN" });
         expect(f.ipc.sent).toHaveLength(0);
         expect(f.logger.warns.some((m) => m.includes("非管理员来源"))).toBe(true);
     });
@@ -473,20 +473,29 @@ describe("Relay command 请求（v0.3.0：管理员判定 + IPC 透传）", () =
     });
 });
 
-describe("Relay player_death fan-out（v0.3.0）", () => {
-    it("IPC player_death → 每个绑定频道一帧 death（player/message 原样）", () => {
+describe("Relay player_death fan-out（1.0.0 playerName 对齐）", () => {
+    it("IPC player_death → 每个绑定频道一帧 death（playerName/playerUuid?/message 原样）", () => {
         const f = makeFixture();
         f.ipc.receive(
             JSON.stringify({
                 header: { type: "player_death" },
-                body: { player: "Steve", message: "Steve 掉出了这个世界" },
+                body: {
+                    playerName: "Steve",
+                    playerUuid: UUID,
+                    message: "Steve 掉出了这个世界",
+                },
             }),
         );
         const deathFrames = f.conn.sent
             .map((t) => JSON.parse(t) as { header: { type: string }; body: unknown })
             .filter((frame) => frame.header.type === "death");
         expect(deathFrames.map((frame) => frame.body)).toEqual([
-            { channel: BOUND, player: "Steve", message: "Steve 掉出了这个世界" },
+            {
+                channel: BOUND,
+                playerName: "Steve",
+                playerUuid: UUID,
+                message: "Steve 掉出了这个世界",
+            },
         ]);
     });
 });

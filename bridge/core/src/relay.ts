@@ -24,6 +24,7 @@ import {
     type BroadcastBody,
     type CommandBody,
     type CommandResultBody,
+    ERROR_CODES,
     type ExecuteCommandBody,
     encodeFrame,
     ipcNodeInboundFrame,
@@ -157,7 +158,7 @@ export class Relay {
             this.context.logger.warn(
                 `非管理员来源执行命令被拒绝：channel=${body.source.channel} userId=${body.source.userId} command=${body.command}`,
             );
-            return { ok: false, error: "forbidden" };
+            return { ok: false, error: "forbidden", code: ERROR_CODES.FORBIDDEN };
         }
         return this.ipcRequest("execute_command", { command: body.command });
     }
@@ -239,33 +240,47 @@ export class Relay {
         }
         const message = parsed.data;
         if (message.type === "game_chat") {
+            const { playerName, playerUuid, content } = message.body;
             this.fanoutGameEvent((channel) =>
                 this.server.sendGameChat({
                     channel,
-                    playerName: message.body.playerName,
-                    content: message.body.content,
+                    playerName,
+                    ...(playerUuid === undefined ? {} : { playerUuid }),
+                    content,
                 }),
             );
             return;
         }
         if (message.type === "player_join") {
+            const { playerName, playerUuid } = message.body;
             this.fanoutGameEvent((channel) =>
-                this.server.sendJoin({ channel, playerName: message.body.playerName }),
+                this.server.sendJoin({
+                    channel,
+                    playerName,
+                    ...(playerUuid === undefined ? {} : { playerUuid }),
+                }),
             );
             return;
         }
         if (message.type === "player_quit") {
+            const { playerName, playerUuid } = message.body;
             this.fanoutGameEvent((channel) =>
-                this.server.sendLeave({ channel, playerName: message.body.playerName }),
+                this.server.sendLeave({
+                    channel,
+                    playerName,
+                    ...(playerUuid === undefined ? {} : { playerUuid }),
+                }),
             );
             return;
         }
         if (message.type === "player_death") {
+            const { playerName, playerUuid, message: deathMessage } = message.body;
             this.fanoutGameEvent((channel) =>
                 this.server.sendDeath({
                     channel,
-                    player: message.body.player,
-                    message: message.body.message,
+                    playerName,
+                    ...(playerUuid === undefined ? {} : { playerUuid }),
+                    message: deathMessage,
                 }),
             );
             return;

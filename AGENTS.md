@@ -13,7 +13,7 @@ KuroBridge：MC 服务器 ↔ 社交平台群服互通插件。Paper JAR + 内�
 3. **`bridge/core` 平台无关**：禁止使用任何 Node API（含 `ws`、`process`、`fs`、`pino`），传输层抽象为可注入接口（`WsServer/WsClient`、`Logger`），target ES2020，保证 QuickJS（LSE）也能跑。logger 通过依赖注入提供，不直接依赖具体实现。
 4. **协议 SSOT 在姊妹仓 KuroProtocol**（ADR-031，ADR-035 起经 npm 消费）：zod schema 的唯一可编辑来源是
    `KuroProtocol/src/`（发布名 `@kuro-bridge/protocol`，版本 SSOT = 其 `src/meta.ts`）。
-   本仓**无协议副本**，经 npm 依赖 `@kuro-bridge/protocol@^0.4.0` 消费——
+   本仓**无协议副本**，经 npm 依赖 `@kuro-bridge/protocol@^1.0.0` 消费——
    协议演进唯一路径 = KuroProtocol 四件套同改（schema + peer-guide + fixtures + changelog）
    + 发版，本仓只升依赖版本号。
    任何文件禁止手写消息类型，必须 `import { ... } from "@kuro-bridge/protocol"`。
@@ -23,7 +23,7 @@ KuroBridge：MC 服务器 ↔ 社交平台群服互通插件。Paper JAR + 内�
 7. **依赖方向**（只允许向下依赖）：
 
    ```
-   @kuro-bridge/protocol（npm ^0.4.0）  zod schema，姊妹仓 KuroProtocol 发布，零框架依赖（无仓内副本）
+   @kuro-bridge/protocol（npm ^1.0.0）  zod schema，姊妹仓 KuroProtocol 发布，零框架依赖（无仓内副本）
    bridge/core    依赖 protocol；零 Node API、零框架
    bridge/embedded  依赖 core + protocol；esbuild 单文件
    platforms/je   Gradle 多模块：:core（IPC/进程管理，零 Bukkit API）+ :paper（Paper 适配，compileOnly）；不含协议逻辑

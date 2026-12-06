@@ -31,9 +31,9 @@ export function encodePlayerQuit(playerName: string): string {
     return encodeFrame({ type: "player_quit", body: { playerName } });
 }
 
-/** 死亡文案恒空串：onPlayerDie 无文案参数（裁决册 §5 差异项，不造假数据） */
-export function encodePlayerDeath(player: string): string {
-    return encodeFrame({ type: "player_death", body: { player, message: "" } });
+/** 死亡文案恒空串：onPlayerDie 无文案参数（裁决册 §5 差异项，不造假数据；1.0.0 字段对齐 playerName） */
+export function encodePlayerDeath(playerName: string): string {
+    return encodeFrame({ type: "player_death", body: { playerName, message: "" } });
 }
 
 /** broadcast 立即回执对齐 JE：恒 ok:true（裁决册 §4.3） */

@@ -46,10 +46,9 @@ const EMBEDDED_DIR = defaultEmbedStageDir(REPO_ROOT);
 /** WS 子协议（ADR-003 大版本）；与服务端 ws-server.ts 的校验值一致 */
 const SUBPROTOCOL = "kurobridge-ws.v1";
 /**
- * hello 携带的协议版本：ADR-026 只比主版本，0.x 内任意补丁版本都被接受——
- * 协议升到 1.0 前这里不必跟着改（改了也不影响，主版本仍是 0）。
+ * hello 携带的协议版本：ADR-026 只比主版本，1.x 内任意次/补丁版本都被接受。
  */
-const HELLO_PROTOCOL_VERSION = "0.4.0";
+const HELLO_PROTOCOL_VERSION = "1.0.0";
 const VERSION_TIMEOUT_MS = 60_000;
 const READY_TIMEOUT_MS = 60_000;
 const WS_TIMEOUT_MS = 15_000;
@@ -345,7 +344,7 @@ async function handshake(port: number): Promise<string> {
             "hello_ack",
         );
         if (ack.body["ok"] !== true) {
-            throw new Error(`握手被拒：${String(ack.body["reason"])}`);
+            throw new Error(`握手被拒：${String(ack.body["error"])}`);
         }
         const serverId = String(ack.body["serverId"]);
 
@@ -361,7 +360,11 @@ async function handshake(port: number): Promise<string> {
             (frame) => frame.header.id === queryId,
             "query_result",
         );
-        if (result.body["ok"] !== true || !Array.isArray(result.body["data"])) {
+        if (
+            result.body["ok"] !== true ||
+            result.body["kind"] !== "bindings" ||
+            !Array.isArray(result.body["data"])
+        ) {
             throw new Error(`query bindings 应答异常：${JSON.stringify(result.body)}`);
         }
         return serverId;

@@ -21,7 +21,7 @@
         "build:quiet": "tsdown --logLevel error"
     },
     "dependencies": {
-        "@kuro-bridge/protocol": "^0.4.1",
+        "@kuro-bridge/protocol": "^1.0.0",
         "zod": "^4.6.7"
     },
     "devDependencies": {
