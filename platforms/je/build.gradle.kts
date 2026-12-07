@@ -4,7 +4,7 @@ import com.diffplug.gradle.spotless.SpotlessExtension
 
 plugins {
     java
-    id("com.diffplug.spotless") version "7.0.2" apply false
+    id("com.diffplug.spotless") version "8.12.0" apply false
     id("com.gradleup.shadow") version "9.0.0" apply false
 }
 
