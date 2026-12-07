@@ -19,6 +19,9 @@ updates:
       ignore:
           # 由 sync-protocol.yml 自动检查并同步最新版本。
           - dependency-name: "@kuro-bridge/protocol"
+          # 运行时基线由 tooling/runtime-manifest.json 锁定在 Node 24。
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
       groups:
           production:
               dependency-type: production
@@ -40,6 +43,9 @@ updates:
       labels:
           - ci
           - dependencies
+      ignore:
+          # fabric-api 锁定在 1.21.4 单版本基线（避免 Dependabot 去掉 +1.21.4 后缀升到新版 MC）。
+          - dependency-name: "net.fabricmc.fabric-api:fabric-api"
       groups:
           gradle:
               patterns:
@@ -56,6 +62,9 @@ updates:
       labels:
           - ci
           - dependencies
+      ignore:
+          # fabric-api 锁定在 1.21.4 单版本基线（避免 Dependabot 去掉 +1.21.4 后缀升到新版 MC）。
+          - dependency-name: "net.fabricmc.fabric-api:fabric-api"
       groups:
           github-actions:
               patterns:
