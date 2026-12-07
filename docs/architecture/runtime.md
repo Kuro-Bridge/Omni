@@ -58,8 +58,8 @@ Node  ── broadcast {channel, message} / execute_command {command} ──▶ 
 `KurobridgeServer` 是唯一的协议服务端。每个连接经历：
 
 1. **握手**：对端发 `hello { peerId, platform, version, protocolVersion, token?, client? }`。
-   - 协议主版本必须与 `PROTOCOL_VERSION` 相同（`0.4.0` 的兼容区间是 `0.x`）；不匹配 → `hello_ack {ok:false}` + close **1002**。
-   - 配置 `token` 非空时，`hello.token` 必须完全一致；失败 → `hello_ack {ok:false, reason:"auth failed"}` + close **1008**。
+   - 协议主版本必须与 `PROTOCOL_VERSION` 相同（`1.x`）；不匹配 → `hello_ack {ok:false}` + close **1002**。
+   - 配置 `token` 非空时，`hello.token` 必须完全一致；失败 → `hello_ack {ok:false, error:"auth failed"}` + close **1008**。
    - 成功 → `hello_ack {ok:true, serverId, version, protocolVersion, channelBindings}`。
 2. **空闲检测**：连接建立后 `helloTimeout` 内未握手 → close **1002**；任意两帧间隔超过 `idleTimeout` → close **1001**。任何入帧（包括非法帧）都会重置空闲计时。默认 10s / 30s，值设 0 可禁用。
 3. **业务**：心跳、聊天、命令、查询按 [转发规则](#4-消息路由) 处理。
@@ -123,7 +123,7 @@ Node  ── broadcast {channel, message} / execute_command {command} ──▶ 
 | JE | 插件 disable / 服务器停服 | `supervisor.stop()` 取消挂起重启 → 发 `shutdown` 帧 → 关 stdin → 等 5s → `destroyForcibly()` → 再等 2s |
 | Endstone | `onDisable` | 同上（portable 层双路径收敛） |
 | LSE | BDS 停服 / 崩溃 / 通道断 | 游戏通道断开即 shim 自杀（无孤儿）；壳无杀子进程 API，卡死进程需等 BDS 退出或手动结束 |
-| embedded napuketto | Node 关停 | 写停止哨兵 `<数据根>/napuketto.stop`（内容 all，napuketto 0.2.0 契约：轮询 500ms、有序清理后 exit 0）→ 有界等待 10s → 超时回退 `taskkill /PID <pid> /T /F` 树杀（CLI → boot → self-host）；停妥删除哨兵（ADR-039） |
+| embedded napuketto | Node 关停 | 写停止哨兵 `<数据根>/napuketto.stop`（内容 all，轮询 500ms、有序清理后 exit 0）→ 有界等待 10s → 超时回退 `taskkill /PID <pid> /T /F` 树杀（CLI → boot → self-host）；停妥删除哨兵（ADR-039） |
 
 JE / Endstone 的 `node.pid` 在 spawn 时写入、优雅关停时删除；异常退出的残留会在下次启动打 WARN，作为“上次可能异常退出”的证据。LSE 不写 PID 文件。
 
@@ -140,13 +140,13 @@ JE / Endstone 的 `node.pid` 在 spawn 时写入、优雅关停时删除；异�
 | 薄壳 ↔ Node | stdio | stdio | 回环 WS | stdio |
 | 事件 | chat/join/quit/death | 同左（chat 为超集：含 `/me`） | 同左（death 文案恒空） | 同左 |
 | status 快照 | TPS/在线/uptime，join+quit 时 | TPS 自测 60s 窗 | 不发送 | tps=0.0，在线/uptime 真值 |
-| 群指令执行 | ✅（vanilla 命令走 console 回退） | ✅（原生收集输出） | ✅（`runcmdEx`） | ✅（`CommandSenderWrapper`） |
-| 配置热载 | ✅ watch + reload | ✅ watch + reload | ❌ 重启 shim | ❌ 重启服务端 |
+| 群指令执行 | 支持（vanilla 命令走 console 回退） | 支持（原生收集输出） | 支持（`runcmdEx`） | 支持（`CommandSenderWrapper`） |
+| 配置热载 | 支持（watch + reload） | 支持（watch + reload） | 不支持（重启 shim） | 不支持（重启服务端） |
 | `/kurobridge` 命令 | send / reload / qr | send / reload / qr | 仅 `kurobridgeretry` | 无（R5） |
 | 权限门 | `kurobridge.relay` + `kurobridge.admin` | op level ≥2；无 relay 门 | 无 | 无 |
-| embedded napuketto | ✅ | ✅ | ❌ | ❌（bin 不随包 napuketto） |
-| 内嵌 node 运行时（JAR 自带） | win-x64 / linux-x64 / linux-arm64 | 同左（loom 产物内置） | ❌ 服主自备（PATH，≥20） | 仅 win-x64（zip 内 `node.exe`） |
+| embedded napuketto | 支持 | 支持 | 不支持 | 不支持（bin 不随包 napuketto） |
+| 内嵌 node 运行时（JAR 自带） | win-x64 / linux-x64 / linux-arm64 | 同左（loom 产物内置） | 无（服主自备 PATH，建议 Node 24+） | 仅 win-x64（zip 内 `node.exe`） |
 | 看护器 | Java | Java | JS 壳 | C++ |
-| PID 文件 | ✅ | ✅ | ❌ | ✅ |
+| PID 文件 | 支持 | 支持 | 不支持 | 支持 |
 
 具体到模块的实现细节见 [modules/](../modules/) 下对应文件。

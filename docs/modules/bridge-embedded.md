@@ -29,7 +29,7 @@
 | `ws-server.ts` | `ws` 库实现 `WsServer`/`WsConnection`；子协议 `kurobridge-ws.v1`；绑定失败 `WsBindError` |
 | `napuketto.ts` | napuketto CLI 拉起（env 钉 single-line + 关 banner）、stdio 捕获与记录重组、QR URL 探测、停止哨兵优雅关停 + `taskkill /T /F` 树杀兜底（ADR-039） |
 | `qr-watcher.ts` | 扫 napuketto 数据目录的 `cache/qrcode.png`，拷贝为 `qr.png` 并原子写 `qr.json` |
-| `version.ts` | `BRIDGE_VERSION` 单点；与根 `package.json` 等六点由门禁对齐 |
+| `version.ts` | `BRIDGE_VERSION` 单点；与根 `package.json` 等十点由门禁对齐 |
 
 ## napuketto 分支
 
@@ -37,7 +37,7 @@
 
 | 条件 | 结果 |
 | --- | --- |
-| 平台不在 `isNapukettoRuntimeSupported()` 支持面（当前仅 `win32`） | `skip`：记 error，继续做纯 WS 服务端（external 对端不受影响）。**解包不因此跳过**——`napuketto.zip` 是平台无关 shared 资产，Linux 也照常展开（ADR-046） |
+| 平台不在 `isNapukettoRuntimeSupported()` 支持面（Windows / Linux） | `skip`：记 error，继续做纯 WS 服务端（external 对端不受影响）。**解包不因此跳过**——`napuketto.zip` 是平台无关 shared 资产（ADR-046/047） |
 | `ws.port` 未配置 | `fatal`：连接 url 静态拼入，动态端口无法告知；配置未就绪语义，进程 `exit(2)`（ADR-041） |
 | CLI 入口 `<bin>/napuketto/node_modules/@napuketto/cli/dist/index.mjs` 不存在 | `fatal`：配置要求嵌入形态而产物缺失，`exit(2)`（ADR-041） |
 | 其余 | `spawn`：解析 configPath / dataDir 后拉起 |
@@ -45,11 +45,11 @@
 拉起行为：
 
 - 用当前 `process.execPath` 执行 CLI 入口，`stdio: ["pipe","pipe","pipe"]`（不能 inherit，stdout 是 IPC 通道）。
-- 注入 `NAPKETTO_DATA` 与日志 env；配置注入按 CLI 版本分流（ADR-041）：支持内联注入的版本（0.3.0+）经 `NAPKETTO_CONFIG_JSON` 整包注入（qq/url/token，token 即主配置值），旧版回退 `NAPKETTO_CONFIG` 指路 TOML 并 WARN 提示升级。其余环境原样透传。
+- 注入 `NAPUKETTO_DATA` 与日志 env；配置注入按 CLI 版本分流（ADR-041 / ADR-047）：支持内联注入的版本（0.3.0+）经 `NAPUKETTO_CONFIG_JSON` 整包注入（qq/url/token，token 即主配置值），旧版回退 `NAPUKETTO_CONFIG` 指路 TOML 并 WARN 提示升级。其余环境原样透传。
 - 数据目录缺省 `plugins/kurobridge/napuketto-data`；TOML 路径仅旧版 CLI 回退形态使用；相对路径以服务器根为基准，也接受绝对路径。
 - stdout/stderr 逐行捕获，带 `[napuketto]` 前缀写入 stderr logger；顺带 best-effort 识别 QR URL。
 - CLI 配置校验失败（上游 `exit 78`）→ bootstrap `exit(2)`，看护器不重启（ADR-041）；其余意外退出 → bootstrap `exit(1)`，交薄壳看护器退避重启（quick-login 由 napuketto 侧恢复）。
-- 优雅关停：Windows `taskkill /PID <pid> /T /F`，等退出最多 5s；强杀本 Node 进程时，CLI 树随 Node 26 的 Job Object 级联结束。
+- 优雅关停：写停止哨兵后有界等待，超时回退 Windows `taskkill /PID <pid> /T /F` 树杀；强杀本 Node 进程时，CLI 树随 Node Job Object 级联结束。
 
 ## QR 交接
 
@@ -79,7 +79,7 @@ napuketto 的登录二维码以文件形式交接，零协议变更：
 
 | 文件 | 说明 |
 | --- | --- |
-| `node-win-x64.exe` / `node-linux-x64` / `node-linux-arm64` | 三平台 Node 26.13.0 运行时（`runtimes` 段），sha256 对官方 `SHASUMS256.txt` |
+| `node-win-x64.exe` / `node-linux-x64` / `node-linux-arm64` | 三平台 Node 运行时（版本见 `tooling/runtime-manifest.json`，`runtimes` 段），sha256 对官方 `SHASUMS256.txt` |
 | `index.mjs` | esbuild 单文件 bundle（`shared` 段） |
 | `NODE_LICENSE` | Node 许可（`shared` 段） |
 | `manifest.json` | `{ schemaVersion: 2, nodeVersion, shared: {name: sha256}, runtimes: {key: {file, sha256}}, napukettoZip?: {name, sha256, cliVersion} }` |
@@ -97,7 +97,7 @@ Endstone 平台不自动接入该链路：Endstone 的 `bin/` 由真机 SOP 手�
 | `KUROBRIDGE_BUNDLE` | 平台薄壳 | 开发覆盖：直接使用指定 bundle，跳过 JAR 解压 |
 | `KUROBRIDGE_NODE` | 平台薄壳 | 开发覆盖 node 路径；JAR 模式缺省 `plugins/kurobridge/bin/node-<平台键>`（如 `node-linux-x64`）；显式设置时不做预检、不被替换 |
 | `KUROBRIDGE_STUB_PEER` | 薄壳 + 本包 | stub 协议端脚本路径；设置即注入。JAR 模式不设置 = external 形态 |
-| `NAPKETTO_CONFIG` / `NAPKETTO_DATA` | napuketto CLI | 由本包注入，指向 TOML 与数据目录（0.3.0+ 改走 `NAPKETTO_CONFIG_JSON` 内联，ADR-041） |
+| `NAPUKETTO_CONFIG` / `NAPUKETTO_DATA` | napuketto CLI | 由本包注入，指向 TOML 与数据目录（0.3.0+ 改走 `NAPUKETTO_CONFIG_JSON` 内联，ADR-041/047） |
 | `KUROBRIDGE_EMBED_TARGETS` | `tooling/packaging/embed.ts`（构建期） | 覆盖内嵌目标（逗号分隔）；缺省读 `tooling/runtime-manifest.json`，未知目标抛错 |
 | `KUROBRIDGE_NODE_DIST_BASE` / `KUROBRIDGE_NODE_CACHE_DIR` / `KUROBRIDGE_NPM_REGISTRY` / `KUROBRIDGE_NODE_DIST_STRICT` | `tooling/packaging/embed.ts` | 下载镜像、缓存目录、napuketto 安装镜像、SHASUMS 严格模式 |
 | `KUROBRIDGE_SMOKE_KEEP` | `tooling/smoke/node-handshake.ts` | `=1` 保留冒烟临时目录（失败复盘） |

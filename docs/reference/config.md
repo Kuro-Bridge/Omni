@@ -30,7 +30,7 @@ WS 协议端绑定的频道列表。游戏侧事件按此表逐频道 fan-out；
 
 WS `hello` 的共享鉴权令牌。
 
-- 首启自动生成 32 位十六进制随机值（全形态生效，与 Pure 线对齐）；`""` = 不鉴权。
+- 首启自动生成 32 位十六进制随机值（全形态生效，与 PureJE 对齐）；`""` = 不鉴权。
 - 非空 = 对端 `hello.token` 必须完全一致；失败 → `hello_ack {ok:false,reason:"auth failed"}` + close 1008。
 - **生效**：Node 进程生命周期内固定，改后重启服务器 / 插件。
 - 安全：配置了 `ws` 段但 token 为空时启动打 WARN（不阻断）。协议本身不做 TLS；跨公网请用隧道/反代。
@@ -98,20 +98,19 @@ JAR 内嵌 napuketto CLI 的开关与托管面（ADR-029 / ADR-041）。整段�
 | --- | --- | --- | --- |
 | `napuketto.enabled` | boolean（**必填**） | 无 | 显式开启嵌入 |
 | `napuketto.qq` | 非空字符串（**开启后必填**） | 无 | 机器人 QQ 号；缺失或占位值（`123456`）由启动守卫拦截 |
-| `napuketto.logLevel` | 非空字符串 | `info` | napuketto 控制台日志级别（透传 `NAPKETTO_LOG_LEVEL`） |
+| `napuketto.logLevel` | 非空字符串 | `info` | napuketto 控制台日志级别（透传 `NAPUKETTO_LOG_LEVEL`） |
 | `napuketto.dataDir` | 非空字符串 | `plugins/kurobridge/napuketto-data` | napuketto 数据目录；与服主日常实例隔离（`instance.lock` 冲突） |
 | `napuketto.configPath` | 非空字符串 | `plugins/kurobridge/napuketto.toml` | 仅旧版 CLI（无内联注入能力）回退使用，见下 |
 
-**托管面（ADR-041）**：开启嵌入即全托管——连接参数（WS url、token、QQ 账号）由宿主按内嵌 CLI 版本注入，服主只编辑本文件：
+**托管面（ADR-041 / ADR-047）**：开启嵌入即全托管——连接参数（WS url、token、QQ 账号）由宿主按内嵌 CLI 版本注入，服主只编辑本文件：
 
-- CLI 支持 `NAPKETTO_CONFIG_JSON`（0.3.0+，fix4 P0-A）：宿主把 `{autoRestart, restartDelayMs, accounts: [{qq, enabled, kurobot: {url, token}}]}` 整包经环境变量注入，`napuketto.toml` 无需存在、无需编辑。
-- 旧版 CLI（无内联注入能力）回退 `NAPKETTO_CONFIG` 指路 TOML 文件并打 WARN 提示升级；此时 `configPath` 仍生效。
-- **当前嵌包 pin 0.2.0 属旧版**：首启在 `configPath` 生成 `napuketto.toml` 占位模板，需按模板手工补齐账号与 `accounts` 段（占位 qq `123456` 会校验失败）；升级到 0.3.0+ 后自动转为内联托管，旧 TOML 不再读取。
+- CLI 支持 `NAPUKETTO_CONFIG_JSON`（0.3.0+）：宿主把 `{autoRestart, restartDelayMs, accounts: [{qq, enabled, kurobot: {url, token}}]}` 整包经环境变量注入，`napuketto.toml` 无需存在、无需编辑。
+- 旧版 CLI（无内联注入能力）回退 `NAPUKETTO_CONFIG` 指路 TOML 文件并打 WARN 提示升级；此时 `configPath` 仍生效。
 - 无 `managed: false` 之类的逃生门：高级用法请走 external 形态（关掉 `embedded` 段，自行运行协议端连 `ws` 监听段）。
 
 - **固定端口强制**：`enabled: true` 时必须配置 `ws.port`（连接 url 静态拼入），缺失为配置未就绪错误（`exit 2`）。
 - **qq 守卫**：`qq` 缺失、空白或模板占位值 → 单行引导报错 + `exit 2`（配置未就绪语义，看护器不重启）。
-- **平台**：napuketto self-host 仅 Windows。非 Windows 下 `enabled: true` 记 error 但不拉起，进程继续作为纯 WS 服务端。
+- **平台**：napuketto self-host 支持 Windows 与 Linux。非支持平台下 `enabled: true` 记 error 但不拉起，进程继续作为纯 WS 服务端。
 - QR 交接：登录二维码写到 `plugins/kurobridge/qr.png` + `qr.json`，游戏内 `/kurobridge qr` 查看。
 - **生效**：启动时读取并拉起；改后重启。
 - LSE 不消费本段；Endstone 的 `bin/` 不随包 napuketto，开启会因 CLI 入口缺失而快速失败。

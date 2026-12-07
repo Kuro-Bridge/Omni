@@ -20,7 +20,7 @@ gradlew :fabric:remapJar          # kurobridge-fabric-1.0.0.jar
 | --- | --- |
 | `pnpm -r build` | `bridge/core/dist/`、`bridge/embedded/dist/index.mjs`、`platforms/be/lse/dist/{index.js,bin/index.mjs}` |
 | `pnpm build:embed` | `.cache/embedded-stage/`（共享 staging：三平台运行时 + shared 资产，Gradle/release/smoke 只读消费） |
-| `pnpm build:jar` | `platforms/je/paper/build/libs/kurobridge-1.0.0.jar`、`platforms/je/fabric/build/libs/kurobridge-fabric-1.0.0.jar` |
+| `pnpm build:jar` | `platforms/je/paper/build/libs/kurobridge-<version>.jar`、`platforms/je/fabric/build/libs/kurobridge-fabric-<version>.jar` |
 | `pnpm smoke:handshake` | 无文件产物：对 `embedded/` 里的宿主平台二进制跑一次原生闭环（见下节） |
 | `pnpm build:je` | 同上（gradle 全量 build，不重跑 embed；**新克隆须先跑过 `pnpm build:jar` 或 `pnpm build:embed`，否则 JAR 不含内嵌运行时**） |
 | `pnpm build:endstone` | `platforms/be/endstone/build/core/`（portable 库 + 5 测试） |
@@ -42,20 +42,20 @@ Endstone 的 dll 仍不在构建链里：`pnpm release:pack -- --only endstone` 
 ```json
 {
     "schemaVersion": 2,
-    "nodeVersion": "26.13.0",
+    "nodeVersion": "<manifest.nodeVersion>",
     "shared": { "index.mjs": "<sha256>", "NODE_LICENSE": "<sha256>", "napuketto.zip": "<sha256>" },
     "runtimes": {
         "win-x64": { "file": "node-win-x64.exe", "sha256": "<sha256>" },
         "linux-x64": { "file": "node-linux-x64", "sha256": "<sha256>" },
         "linux-arm64": { "file": "node-linux-arm64", "sha256": "<sha256>" }
     },
-    "napukettoZip": { "name": "napuketto.zip", "sha256": "<sha256>", "cliVersion": "0.2.0" }
+    "napukettoZip": { "name": "napuketto.zip", "sha256": "<sha256>", "cliVersion": "<cliVersion>" }
 }
 ```
 
 行为：
 
-- Node 分发版本钉 **26.13.0**（Active LTS），SSOT = `tooling/runtime-manifest.json`（`embed.ts` 与 `check-runtime-versions` 门禁共读，ADR-044）；下载后对官方 `SHASUMS256.txt` 做 sha256 校验；缓存缺省 `.cache/node-dist/`。
+- Node 分发版本 SSOT = `tooling/runtime-manifest.json`（`embed.ts` 与 `check-runtime-versions` 门禁共读，ADR-044 / ADR-047）；下载后对官方 `SHASUMS256.txt` 做 sha256 校验；缓存缺省 `.cache/node-dist/`。
 - Linux 归档用 `node:zlib` + 自研 tar 读取器（`tooling/packaging/tar.ts`）只取需要的条目：支持 ustar prefix、PAX `x` 扩展头、GNU `L` 长文件名，命中即返回，校验和逐块验证。零新依赖，不用 `.tar.xz`（要外部解压器且官方 tar.gz 已覆盖所需路径形态）。
 - napuketto 依赖树用 npm 安装到缓存（真实文件，非 symlink），打成单一 `napuketto.zip`；许可聚合为 `NAPUKETTO_LICENSES`。
 - 幂等：产物已存在且 sha256 一致则跳过；写盘走临时文件 + rename。
@@ -95,7 +95,7 @@ KUROBRIDGE_EMBED_TARGETS=linux-x64 pnpm build:jar    # 产物只含 linux-x64 �
 
 ## JAR 布局
 
-`kurobridge-1.0.0.jar`（约 **147 MB / 140.6 MiB**，三平台内嵌）包含：
+`kurobridge-<version>.jar`（三平台内嵌）包含：
 
 - `:core` 与 Jackson（shadow 合并）；
 - `embedded/` 资源：`node-win-x64.exe`、`node-linux-x64`、`node-linux-arm64`、`index.mjs`、`NODE_LICENSE`、`manifest.json`、`napuketto.zip`、`NAPUKETTO_LICENSES`；
@@ -129,7 +129,7 @@ JE（Paper / Fabric）的 `linux-x64` / `linux-arm64` 由 JAR 自带，服主无
 
 | 分片 | 命令 | 产物 | 定位 |
 | --- | --- | --- | --- |
-| `jar` | `pnpm release:pack -- --only jar` | `kurobridge-<ver>.jar`（Paper shadowJar，内嵌 Node 26.13.0 三平台 + napuketto 0.2.0）、`kurobridge-fabric-<ver>.jar` | 正式 |
+| `jar` | `pnpm release:pack -- --only jar` | `kurobridge-<ver>.jar`（Paper shadowJar，内嵌 Node 三平台 + napuketto）、`kurobridge-fabric-<ver>.jar` | 正式 |
 | `lse` | `pnpm release:pack -- --only lse` | `kurobridge-lse-<ver>.zip`：`manifest.json` + `index.js` + `bin/index.mjs`（解压到 `plugins/kurobridge/`，node 运行时服主自备） | 预览 |
 | `endstone` | `pnpm release:pack -- --only endstone` | `kurobridge-endstone-<ver>.zip`：`plugins/endstone_kurobridge.dll` + `plugins/kurobridge/bin/`（`node.exe` / `index.mjs` / `NODE_LICENSE` / `manifest.json`，解压到 BDS 根） | 预览 |
 | `all` | `pnpm release:pack` | 以上全部 + `SHA256SUMS.txt` | — |
@@ -169,7 +169,7 @@ Endstone 分片不在工作流内：它依赖 windows-clang-cl 手工产出的 d
 
 ## 发布检查清单
 
-1. 改版本：六点同改（见 [开发指南](development.md#版本对齐)），协议升级时同步 `KurobridgeVersions.java`。
+1. 改版本：十点同改（见 [开发指南](development.md#版本对齐)），协议升级时同步 `KurobridgeVersions.java`。
 2. 改内嵌 Node 版本：只改 `tooling/runtime-manifest.json` 的 `nodeVersion`，再按 `check-runtime-versions` 的报错把 `.nvmrc` / `mise.toml` / `engines` 同步（门禁会逐条指路）。
 3. `pnpm install --frozen-lockfile` 绿。
 4. `pnpm check && pnpm test` 绿。
@@ -186,7 +186,7 @@ Endstone 分片不在工作流内：它依赖 windows-clang-cl 手工产出的 d
 
 | 现象 | 排查 |
 | --- | --- |
-| `pnpm check` 版本门禁红 | 六点/两份版本不一致；见上表 |
+| `pnpm check` 版本门禁红 | 十点/两份版本不一致；见上表 |
 | `check-runtime-versions` 红 | 内嵌 Node 版本七点不一致；按报错逐条对齐（`.nvmrc` / `mise.toml` / `engines` / `@types/node` 主版本 / CI 的 `node-version-file`） |
 | `release:pack` 报 JAR 缺失/版本不符 | 构建产物版本与 `package.json` 不一致；按当前版本重跑 `pnpm build:jar` |
 | 构建期 Node 下载失败 | 设置 `KUROBRIDGE_NODE_DIST_BASE` 镜像；发布环境加 `KUROBRIDGE_NODE_DIST_STRICT=1` 暴露问题 |

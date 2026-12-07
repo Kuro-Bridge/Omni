@@ -1,6 +1,6 @@
 # KuroBridge 文档中心
 
-KuroBridge（仓名 KuroAdapter）：Minecraft 服务器 ↔ 社交平台群服互通插件。Java / C++ / QuickJS 只做平台薄壳，业务核心与 `kurobridge-ws` 服务端在 Node（TypeScript）。
+KuroBridge（Omni 仓）：Minecraft 服务器 ↔ 社交平台群服互通插件。Java / C++ / QuickJS 只做平台薄壳，业务核心与 `kurobridge-ws` 服务端在 Node（TypeScript）。
 
 ## 从哪里开始
 
@@ -50,7 +50,7 @@ docs/
 
 ## 文档规则
 
-1. **代码即事实**。配置形状的 SSOT 是 [`bridge/core/src/business/config.ts`](../bridge/core/src/business/config.ts) 的 zod schema；协议 SSOT 在姊妹仓 KuroProtocol（npm 包 [`@kuro-bridge/protocol`](https://www.npmjs.com/package/@kuro-bridge/protocol)）。文档与代码冲突时先修代码或文档，不允许两份“权威”。
+1. **代码即事实**。配置形状的 SSOT 是 [`bridge/core/src/business/config.ts`](../bridge/core/src/business/config.ts) 的 zod schema；协议 SSOT 在姊妹仓 Protocol（npm 包 [`@kuro-bridge/protocol`](https://www.npmjs.com/package/@kuro-bridge/protocol)）。文档与代码冲突时先修代码或文档，不允许两份“权威”。
 2. **单篇单主题**。新内容优先补进现有主题文件；确需新文件时放进对应目录，禁止在 `docs/` 根堆散篇。
 3. **不写阶段史**。任务书、交接册、一次性实录不入库；需要考古时用 `git log`。决策只留结论与理由（[decisions.md](decisions.md)）。
 4. **链接必须可达**。`pnpm check:docs` 扫全仓 Markdown 相对链接与旧 npm scope 口径，死链即红。

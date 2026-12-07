@@ -243,6 +243,25 @@ describe("KurobridgeServer v0.2 出帧（join/leave/status/bindings_updated）",
         });
         expect(unestablished.sent).toHaveLength(0);
     });
+
+    it("sendServerStart / sendServerStop 推给已握手对端并返回送达数", () => {
+        const { server, ws } = makeServer();
+        expect(server.sendServerStart()).toBe(0);
+        expect(server.sendServerStop()).toBe(0);
+
+        const established = establishedConn(ws);
+        expect(server.sendServerStart()).toBe(1);
+        expect(server.sendServerStop()).toBe(1);
+
+        expect(JSON.parse(established.sent[1] ?? "{}")).toEqual({
+            header: { type: "server_start" },
+            body: {},
+        });
+        expect(JSON.parse(established.sent[2] ?? "{}")).toEqual({
+            header: { type: "server_stop" },
+            body: {},
+        });
+    });
 });
 
 describe("KurobridgeServer 超时健壮性（验收 §4.2）", () => {

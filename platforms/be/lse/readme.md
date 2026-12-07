@@ -39,7 +39,7 @@ LeviLamina 与 LSE 本身的安装见官方文档（[docs.levimc.org](https://do
 | `plugins/kurobridge/manifest.json` | LeviLamina 插件清单（扁平格式，与 `index.js` 同目录） |
 | `plugins/kurobridge/index.js` | QuickJS 壳（本仓 esbuild 产物） |
 | `plugins/kurobridge/bin/index.mjs` | Node shim（本仓 esbuild 产物） |
-| `plugins/kurobridge/bin/node.exe`（Windows）/ `bin/node`（Linux） | Node ≥ 20 运行时，服主自备（建议 Node 26，与内嵌形态基线一致，ADR-015） |
+| `plugins/kurobridge/bin/node.exe`（Windows）/ `bin/node`（Linux） | Node 运行时，服主自备（建议 Node 24+，与内嵌形态基线一致） |
 | `plugins/kurobridge/config.jsonc` | 配置（JSONC：注释 + 行尾逗号）；首次运行缺失时自动生成带注释模板（含随机 token），服主手工编辑；旧 `config.json` 仍可回退读取 |
 
 清单三要点（LeviLamina 26.51.8 线真机验证，2026-10-24；旧版 `plugin.json` 格式已被现行 LeviLamina 拒绝）：
@@ -76,7 +76,7 @@ LeviLamina 与 LSE 本身的安装见官方文档（[docs.levimc.org](https://do
 
 ## 对端连入方向
 
-- koishi 侧安装 `koishi-plugin-kurobridge`（独立仓库，ADR-018），作为 **WS 客户端**连
+- koishi 侧安装 Adapter-Koishi（独立仓库，ADR-018），作为 **WS 客户端**连
   `ws://<BDS 主机>:<wsPort>`，子协议 `kurobridge-ws.v1`。
 - 游戏侧（壳与 shim）不对外主动连接；唯一出站连接是壳 → 本机回环的游戏通道（127.0.0.1）。
   koishi 与 BDS 不同机时放行 `ws.port`（或保持缺省监听全部接口）。

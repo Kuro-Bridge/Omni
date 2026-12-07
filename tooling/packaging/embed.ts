@@ -73,7 +73,7 @@ export function runtimeTarget(key: string): RuntimeTarget {
     return target;
 }
 
-/** 归档内平台目录名（如 node-v26.13.0-linux-x64）。 */
+/** 归档内平台目录名（如 node-v24.23.0-linux-x64）。 */
 function platformDir(version: string, target: RuntimeTarget): string {
     return `node-v${version}-${target.key}`;
 }
@@ -90,7 +90,7 @@ export function licenseEntryPath(version: string, target: RuntimeTarget): string
     return `${platformDir(version, target)}/LICENSE`;
 }
 
-/** 归档文件名（如 node-v26.13.0-linux-x64.tar.gz）。 */
+/** 归档文件名（如 node-v24.23.0-linux-x64.tar.gz）。 */
 export function archiveName(version: string, target: RuntimeTarget): string {
     const extension = target.archiveFormat === "zip" ? "zip" : "tar.gz";
     return `${platformDir(version, target)}.${extension}`;

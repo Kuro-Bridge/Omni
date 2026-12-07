@@ -21,7 +21,7 @@ import { readRuntimeManifest } from "../lib/runtime.ts";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const failures: string[] = [];
 
-/** 版本串里的首个数字段（`^26.13.0` → `26`），用于主版本比对。 */
+/** 版本串里的首个数字段（`^24.23.0` → `24`），用于主版本比对。 */
 const LEADING_DIGITS = /(\d+)/;
 
 function readText(relativePath: string): string {
@@ -44,7 +44,7 @@ function firstMatch(text: string, pattern: RegExp): string | undefined {
     return match === null ? undefined : match[1];
 }
 
-/** `^26.13.0` / `~26.13.0` / `26.13.0` 之类 → 主版本号。 */
+/** `^24.23.0` / `~24.23.0` / `24.23.0` 之类 → 主版本号。 */
 function majorOf(version: string | undefined): string | undefined {
     if (version === undefined) {
         return undefined;
@@ -99,8 +99,10 @@ for (const name of workflows) {
         continue;
     }
     setupNodeWorkflows += 1;
-    if (!/node-version-file:[ \t]*KuroAdapter\/\.nvmrc/.test(workflow)) {
-        fail(`${label} 缺少 \`node-version-file: KuroAdapter/.nvmrc\`（版本必须读 .nvmrc）`);
+    if (!/node-version-file:[ \t]*(?:Omni\/)?\.nvmrc/.test(workflow)) {
+        fail(
+            `${label} 缺少 \`node-version-file: .nvmrc\`（或 \`Omni/.nvmrc\`，版本必须读 .nvmrc）`,
+        );
     }
     if (/^\s*node-version:/m.test(workflow)) {
         fail(`${label} 仍有硬编码 \`node-version:\`（与 .nvmrc 构成第二处版本点）`);

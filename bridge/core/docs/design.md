@@ -41,5 +41,5 @@ src/
 ## 扩展规则
 
 - 新业务：放 `business/` 的纯函数或表，在 `relay.ts` 接线；不要在 `server.ts` 加业务分支。
-- 新协议帧：先改 KuroProtocol 并发版，再升依赖；不得在本包手写帧类型。
+- 新协议帧：先改 Protocol 并发版，再升依赖；不得在本包手写帧类型。
 - 改导出面：同步 [docs/modules/bridge-core.md](../../../docs/modules/bridge-core.md) 的导出表。

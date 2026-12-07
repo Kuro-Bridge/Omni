@@ -31,7 +31,7 @@ ADR-005 不变量保持：WS 服务端仍由游戏侧部署体宿主（shim 是�
   字符），`newProcess("<node> <bin>/index.mjs --server-root <root> --game-port N --game-token T")`
   拉起 shim；游戏通道首帧必须等于 T（明文，非 JSON），错误令牌 → close 1008。koishi 侧鉴权走
   config.jsonc 的 `token`（hello 帧比对），与本会话令牌无关。
-- **帧面**：全部为 `@kuro-bridge/protocol` 现成 schema（`encodeFrame` 编码，KuroProtocol 0.4.0）。
+- **帧面**：全部为 `@kuro-bridge/protocol` 现成 schema（`encodeFrame` 编码）。
   上行 `game_chat` / `player_join` / `player_quit` / `player_death`（死亡文案恒空串）；下行
   `broadcast`（→ `mc.runcmd("say …")`，立即回 `broadcast_result`）与 `execute_command`（→
   `mc.runcmdEx`，输出按行拆分回执）。`shutdown` / `config_reload` / `status` 均不做——LSE 无
@@ -88,7 +88,7 @@ src/                    # QuickJS 壳 → dist/index.js（esbuild IIFE / ES2020�
 
 - `@kuro-bridge/bridge-core`（workspace:*）——业务核心，壳与 shim 复用其导出面
   （`KurobridgeServer` / `Relay` / `CoreContext` / `parseConfig` / `defaultConfig`）。
-- `@kuro-bridge/protocol`（^0.4.0，npm 包，发布自姊妹仓 KuroProtocol，ADR-035）——消息 schema 与 `encodeFrame`。
+- `@kuro-bridge/protocol`（npm 包，发布自姊妹仓 Protocol，ADR-035）——消息 schema 与 `encodeFrame`。
 - LSE 全局对象类型——原 devDep `@levimc-lse/types`（npm 已下架），现仓内 vendor 原样副本 `vendor/lse-types/`（2.18.7）。
 - `ws`（^8.18.0）+ `@types/ws`——shim 的 koishi WS 服务端实现（core `WsServer` 接口的宿主绑定，版本对齐 bridge/embedded）。
 - esbuild + typescript（devDep）——两份产物的打包与检查（壳 IIFE / ES2020 / `platform=neutral`；shim ESM）。

@@ -13,7 +13,7 @@ endstone 面（src/main.cpp、events、bridge）
           │ NodeIpcListener 回调缝
 portable 层（src/core/，零 endstone 依赖，纯 std C++20）
     ├── json          最小 JSON（保序对象、最长往返、深度上限）
-    ├── ipc_frame     帧编解码（协议 0.4.0 的 C++ 硬编码副本）
+    ├── ipc_frame     帧编解码（协议 C++ 硬编码副本）
     ├── process_factory  Win32 进程拉起（三管道 + 句柄白名单）
     ├── node_ipc      JSON-lines 通道 + ready/请求-响应 + PID + 双关机路径
     ├── node_supervisor  看护状态机（退避 / 600s 窗 3 次放弃 / autoRestart）

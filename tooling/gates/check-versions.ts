@@ -17,8 +17,8 @@
 // 2) 协议版本族（两份）：已安装 npm 包清单 version
 //    （bridge/core/node_modules/@kuro-bridge/protocol/package.json，期望来源）≡
 //    platforms/je/core/.../KurobridgeVersions.java 的 PROTOCOL_VERSION（Java 硬编码副本）。
-//    等价性依据：KuroProtocol 发布侧 scripts/assert-version.ts 机械断言
-//    「包 version ≡ src/meta.ts PROTOCOL_VERSION」（0.4.1 实证对齐），故 npm 清单 version
+//    等价性依据：Protocol 发布侧 scripts/assert-version.ts 机械断言
+//    「包 version ≡ src/meta.ts PROTOCOL_VERSION」，故 npm 清单 version
 //    即协议 SSOT（ADR-035 结论 3：锚点换源，先于镜像目录删除落库）。
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

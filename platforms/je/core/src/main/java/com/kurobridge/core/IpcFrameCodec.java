@@ -12,8 +12,8 @@ import java.util.UUID;
 
 /**
  * IPC 帧编解码器：线格式 {@code {"header":{"type":"...","id":"...?"},"body":{...}}}，
- * 与协议 zod schema（SSOT 在姊妹仓 KuroProtocol，npm 包 {@code @kuro-bridge/protocol}，
- * 本仓经 ^0.4.0 依赖消费，ADR-031/035）逐字段一致（Java 侧硬编码副本，一个字节不改）。
+ * 与协议 zod schema（SSOT 在姊妹仓 Protocol，npm 包 {@code @kuro-bridge/protocol}，
+ * 本仓经 ^1.0.0 依赖消费，ADR-031/035）逐字段一致（Java 侧硬编码副本，一个字节不改）。
  *
  * <ul>
  *   <li>出帧（Java→Node）：game_chat / player_join / player_quit / player_death / status /

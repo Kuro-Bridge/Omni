@@ -9,7 +9,7 @@
 </p>
 </div>
 
-**KuroBridge Omni**（原 `KuroAdapter`）是 KuroBridge 的全量线服务端实现，以各 MC 平台薄壳看护内嵌 Node.js 子进程运行 `bridge/core` 与 `kurobridge-ws` 服务端，协议契约单向消费自 [KuroProtocol](https://github.com/Kuro-Bridge/Protocol)（`@kuro-bridge/protocol`）。
+**KuroBridge Omni** 是 KuroBridge 的全量线服务端实现，以各 MC 平台薄壳看护内嵌 Node.js 子进程运行 `bridge/core` 与 `kurobridge-ws` 服务端，协议契约单向消费自 [Protocol](https://github.com/Kuro-Bridge/Protocol)（`@kuro-bridge/protocol`）。
 
 ## 运行形态
 
@@ -30,17 +30,17 @@
 
 ## 快速开始
 
-- **运行环境**：Node.js 24.23.0+、pnpm 11+、JDK 25（Java 字节码 target 8；Paper 产物自带运行时，服主无需装 Node）
+- **运行环境**：Node.js（见 `tooling/runtime-manifest.json`）、pnpm、JDK 25（Java 字节码 target 8；Paper 产物自带运行时，服主无需装 Node）
 - **开发与构建**：
 
 ```bash
 pnpm install
 pnpm build:jar    # TS 构建 → 嵌入运行时 → Paper shadowJar + Fabric remapJar
-pnpm check        # 构建前置 + Biome + tsc + LSE 类型检查 + 文档与版本门禁
+pnpm check        # 构建前置 + Biome + tsc + LSE 类型检查 + 文档/版本/运行时/fallow 门禁
 pnpm test         # Vitest 测试套件
 ```
 
-构建后将 `platforms/je/paper/build/libs/kurobridge-1.0.0.jar` 放入 Paper 的 `plugins/` 目录（或从 [Releases](https://github.com/Kuro-Bridge/Omni/releases) 下载）。首次启动会生成 `plugins/kurobridge/config.jsonc` 并写入随机 `token`，填入 `channels` 即可连接对端（完整配置见[配置参考](./docs/reference/config.md)）。
+构建后将 `platforms/je/paper/build/libs/kurobridge-<version>.jar` 放入 Paper 的 `plugins/` 目录（或从 [Releases](https://github.com/Kuro-Bridge/Omni/releases) 下载）。首次启动会生成 `plugins/kurobridge/config.jsonc` 并写入随机 `token`，填入 `channels` 即可连接对端（完整配置见[配置参考](./docs/reference/config.md)）。
 
 ## 文档
 
@@ -52,7 +52,7 @@ pnpm test         # Vitest 测试套件
 
 ## English
 
-**KuroBridge Omni** (formerly `KuroAdapter`) is the full-line Minecraft server implementation for KuroBridge. Lightweight platform thin shells supervise an embedded Node.js subprocess running the platform-agnostic `bridge/core` and `kurobridge-ws` server, consuming wire contracts strictly from `@kuro-bridge/protocol` ([KuroProtocol](https://github.com/Kuro-Bridge/Protocol)).
+**KuroBridge Omni** is the full-line Minecraft server implementation for KuroBridge. Lightweight platform thin shells supervise an embedded Node.js subprocess running the platform-agnostic `bridge/core` and `kurobridge-ws` server, consuming wire contracts strictly from `@kuro-bridge/protocol` ([Protocol](https://github.com/Kuro-Bridge/Protocol)).
 
 - **Modes**: `embedded` (bundles Node.js + `napuketto` for out-of-the-box login) or `external` (standalone WS server for external peers like `Adapter-Koishi`).
 - **Build & Check**: `pnpm install && pnpm build:jar`, `pnpm check`, `pnpm test`.

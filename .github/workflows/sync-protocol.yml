@@ -1,0 +1,195 @@
+name: Sync Protocol
+
+on:
+  schedule:
+    - cron: "41 1 * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [protocol-published]
+
+concurrency:
+  group: sync-protocol
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      version: ${{ steps.sync.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
+        uses: pnpm/action-setup@v6
+        with:
+          version: 11.6.0
+
+      - name: 安装 Node（版本读 .nvmrc）
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: 安装当前依赖
+        run: pnpm install --frozen-lockfile
+
+      - id: sync
+        name: 检查并同步 @kuro-bridge/protocol@latest
+        run: |
+          latest=$(npm view @kuro-bridge/protocol@latest version)
+          current=$(node -p "require('./bridge/core/node_modules/@kuro-bridge/protocol/package.json').version")
+          echo "current=${current}, latest=${latest}"
+          if [ "$latest" = "$current" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LATEST="$latest" node - <<'EOF'
+          const fs = require("node:fs");
+          const latest = process.env.LATEST;
+          const pkgFiles = [
+            "package.json",
+            "bridge/core/package.json",
+            "bridge/embedded/package.json",
+            "platforms/be/lse/package.json",
+          ];
+          for (const file of pkgFiles) {
+            if (!fs.existsSync(file)) continue;
+            const raw = fs.readFileSync(file, "utf8");
+            const pkg = JSON.parse(raw);
+            let updated = false;
+            for (const section of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+              if (pkg[section] && pkg[section]["@kuro-bridge/protocol"]) {
+                pkg[section]["@kuro-bridge/protocol"] = `^${latest}`;
+                updated = true;
+              }
+            }
+            if (updated) {
+              fs.writeFileSync(file, `${JSON.stringify(pkg, null, 4)}\n`, "utf8");
+            }
+          }
+
+          const wsFile = "pnpm-workspace.yaml";
+          const ws = fs.readFileSync(wsFile, "utf8");
+          const entry = `'@kuro-bridge/protocol@${latest}'`;
+          if (!ws.includes(entry) && ws.includes("minimumReleaseAgeExclude:")) {
+            const next = ws.replace(
+              /(minimumReleaseAgeExclude:\r?\n(?:[ \t]*-[^\r\n]*\r?\n)*)/,
+              `$1  - ${entry}\n`,
+            );
+            fs.writeFileSync(wsFile, next, "utf8");
+          }
+
+          const javaFile = "platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java";
+          const javaSrc = fs.readFileSync(javaFile, "utf8");
+          const nextJava = javaSrc.replace(
+            /PROTOCOL_VERSION = "[^"]+";/,
+            `PROTOCOL_VERSION = "${latest}";`,
+          );
+          fs.writeFileSync(javaFile, nextJava, "utf8");
+          EOF
+
+          pnpm install --no-frozen-lockfile
+          pnpm check && pnpm test
+
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "version=${latest}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: protocol-sync-patch
+          path: |
+            package.json
+            bridge/core/package.json
+            bridge/embedded/package.json
+            platforms/be/lse/package.json
+            pnpm-workspace.yaml
+            pnpm-lock.yaml
+            platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
+          if-no-files-found: error
+          retention-days: 3
+
+  open-pr:
+    needs: resolve
+    if: needs.resolve.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 确认默认分支仍对应本次解析
+        env:
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          current=$(git ls-remote origin "refs/heads/$BASE_BRANCH" | cut -f1)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::error::默认分支已更新，请重新运行以解析最新状态。"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: protocol-sync-patch
+          path: .
+
+      - name: 检测可选 GitHub App 配置
+        id: app-check
+        env:
+          APP_ID: ${{ vars.DEPS_APP_ID || vars.DEPS_APP_CLIENT_ID }}
+          APP_KEY: ${{ secrets.DEPS_APP_PRIVATE_KEY }}
+        run: |
+          if [ -n "$APP_ID" ] && [ -n "$APP_KEY" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - id: app-token
+        if: steps.app-check.outputs.enabled == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.DEPS_APP_ID || vars.DEPS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEPS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: 创建或更新协议同步 PR
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+          base: ${{ github.event.repository.default_branch }}
+          branch: automation/sync-protocol
+          add-paths: |
+            package.json
+            bridge/core/package.json
+            bridge/embedded/package.json
+            platforms/be/lse/package.json
+            pnpm-workspace.yaml
+            pnpm-lock.yaml
+            platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
+          commit-message: "build(deps): 同步 @kuro-bridge/protocol 至 ${{ needs.resolve.outputs.version }}"
+          title: "build(deps): 同步 @kuro-bridge/protocol 至 ${{ needs.resolve.outputs.version }}"
+          body: |
+            自动将 `@kuro-bridge/protocol` 同步至 `${{ needs.resolve.outputs.version }}`，并同步更新 `pnpm-workspace.yaml`、`pnpm-lock.yaml` 与 `KurobridgeVersions.java`。
+
+            已通过 `pnpm check && pnpm test`。若协议存在结构性变更，请补充确认 Java / C++ 镜像编解码并检查 CI。
+          labels: dependencies
+          delete-branch: true

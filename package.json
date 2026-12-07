@@ -10,7 +10,7 @@
         "minecraft",
         "paper",
         "websocket",
-        "napukettoqq",
+        "napuketto",
         "群服互通"
     ],
     "scripts": {
@@ -18,8 +18,9 @@
         "build:quiet": "pnpm -r --silent build:quiet",
         "lint": "biome lint .",
         "format": "biome format --write .",
-        "check": "pnpm run build:quiet && biome check . && tsc --noEmit && tsc --noEmit -p platforms/be/lse && pnpm -s check:docs && pnpm -s check:versions && pnpm -s check:runtime",
+        "check": "pnpm run build:quiet && biome check . && tsc --noEmit && tsc --noEmit -p platforms/be/lse && pnpm -s check:docs && pnpm -s check:versions && pnpm -s check:runtime && pnpm -s check:fallow",
         "check:docs": "node tooling/gates/check-docs-scope.ts && node tooling/gates/check-docs-links.ts",
+        "check:fallow": "fallow dead-code --fail-on-issues",
         "check:versions": "node tooling/gates/check-versions.ts",
         "check:runtime": "node tooling/gates/check-runtime-versions.ts",
         "fix": "biome check --write . && tsc --noEmit",
@@ -52,6 +53,7 @@
         "@biomejs/biome": "^2.5.14",
         "@types/node": "^24.19.4",
         "@vitest/coverage-v8": "^4.1.10",
+        "fallow": "^3.49.0",
         "lefthook": "^1.7.0",
         "typescript": "^7.0.2",
         "vitest": "^4.1.10"

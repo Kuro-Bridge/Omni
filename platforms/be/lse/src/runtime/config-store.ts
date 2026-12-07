@@ -30,7 +30,7 @@ export interface FileConfigStoreOptions {
 const CONFIG_RELATIVE = join("plugins", "kurobridge", "config.jsonc");
 const LEGACY_CONFIG_RELATIVE = join("plugins", "kurobridge", "config.json");
 
-/** 首启随机 token 的字节数（16 字节 → 32 位小写 hex，形状对齐 embedded 与 Pure 线） */
+/** 首启随机 token 的字节数（16 字节 → 32 位小写 hex，形状对齐 embedded 与 PureJE） */
 const TOKEN_BYTES = 16;
 
 export class FileConfigStore implements ConfigStore {

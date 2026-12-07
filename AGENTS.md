@@ -1,94 +1,104 @@
-# KuroBridge 工程指南
+# KuroBridge Omni 工程指南
 
-> 本文件是项目级指令（VS Code Copilot 自动加载）。开始任何工作前，先读本文件与 `docs/status.md`（现状 + 已知缺口）→ `docs/architecture/overview.md`（架构）→ `docs/modules/` 下对应模块文档。工程体系（配置/文档/工作流）借鉴 **NapukettoQQ**，规范对齐。
+> **上下文省流铁律（必读）**：
+> 1. **按需读文档**：严禁开局通读 `docs/`！按「文档地图」只读当前改动直接涉及的那一篇；仅在涉及跨层契约变更时再读 `docs/architecture/`。
+> 2. **单测 / 单包静默验证**：日常验证优先跑单测文件（`pnpm exec vitest run <文件> --reporter=dot`）或单包静默构建（`pnpm --filter <包名> build:quiet`）；Java 侧优先 `pnpm build:je:quiet`。`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及全部门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。
+> 3. **禁止通读生成物与三方目录**：`dist/`、`node_modules/`、`build/`、`.cache/`、`dist-release/` 均为构建产物、缓存或第三方代码，禁止通读；行为以源码与配置文件为准，协议契约直接看 `@kuro-bridge/protocol` 公开导出类型。
 
-## 项目是什么
+## 项目概览
 
-KuroBridge：MC 服务器 ↔ 社交平台群服互通插件。Paper JAR + 内嵌 Node 子进程，业务核心在 Node（TypeScript），Java 只做 Bukkit 桥接薄壳。对外通过自研 WS 协议 `kurobridge-ws` 与协议端通信（内嵌 napukettoqq / koishi-plugin-kurobridge / 其它实现）。
+**KuroBridge Omni**：KuroBridge 的全量线 Minecraft 服务端实现（MC 服务器 ↔ 社交平台群服互通插件）。核心业务与自研 WS 服务端 `kurobridge-ws` 位于 Node（TypeScript），各 MC 平台只提供薄壳桥接与子进程看护，对外与内嵌 `napuketto`、独立 `Adapter-Koishi` 或其他协议端通信。
 
-## 硬性约束（违反 = 错误）
+模块分层与活跃边界：
 
-1. **许可证 MIT，全自研**。参考 HuHoBot 只借鉴思路（业务在机器人侧、自定义 WS 协议、UUID 请求-响应），**不复制其代码**（GPL-3.0 与 MIT 不兼容）。闭源件（`wrapper.node`）运行期发现拷贝，不进 JAR。
-2. **业务核心在 Node（TS）侧**：绑定/白名单/权限/转发规则等业务逻辑属于 `bridge/core`，**Java 薄壳不做业务**，只做 Bukkit 桥接（事件/命令/权限/广播/executeCommand/进程管理）。
-3. **`bridge/core` 平台无关**：禁止使用任何 Node API（含 `ws`、`process`、`fs`、`pino`），传输层抽象为可注入接口（`WsServer/WsClient`、`Logger`），target ES2020，保证 QuickJS（LSE）也能跑。logger 通过依赖注入提供，不直接依赖具体实现。
-4. **协议 SSOT 在姊妹仓 KuroProtocol**（ADR-031，ADR-035 起经 npm 消费）：zod schema 的唯一可编辑来源是
-   `KuroProtocol/src/`（发布名 `@kuro-bridge/protocol`，版本 SSOT = 其 `src/meta.ts`）。
-   本仓**无协议副本**，经 npm 依赖 `@kuro-bridge/protocol@^1.0.0` 消费——
-   协议演进唯一路径 = KuroProtocol 四件套同改（schema + peer-guide + fixtures + changelog）
-   + 发版，本仓只升依赖版本号。
-   任何文件禁止手写消息类型，必须 `import { ... } from "@kuro-bridge/protocol"`。
-   `docs/reference/protocol.md` 只放说明文档（权威契约在 KuroProtocol 仓）。
-5. **kurobridge 永远是 WS 服务端角色**：对端主动连入；只认 `kurobridge-ws` 协议，不关心对端是谁。embedded / external 只是打包差异，不是架构差异。
-6. **不采用 OneBot 11**：方向不匹配（OneBot 是「机器人→QQ」，群服互通是「服务器↔群」）。
-7. **依赖方向**（只允许向下依赖）：
+- **主力模块**：
+  - `bridge/core`（`@kuro-bridge/bridge-core`）：平台无关业务核心（绑定、管理员、转发、配置 schema）与 `KurobridgeServer` / `Relay`。
+  - `bridge/embedded`（`@kuro-bridge/bridge-embedded`）：Node 引导层（`stdin/stdout` IPC、`ws` 服务端、`config.jsonc` 读写、内嵌 `napuketto` 进程托管与 QR 文件交接），打包为单文件打入 JE JAR。
+  - `platforms/je`（`:core` / `:paper` / `:fabric`）：`:core` 为零服务端 API 的 IPC/看护/运行时解压核心；`:paper` 为 universal 单 JAR 主力实现（Java 8 字节码，经典 `plugin.yml`）；`:fabric` 为 Fabric mod 薄壳实现。
+- **低频 / 预留模块**：
+  - `platforms/je`（`:neoforge` / `:velocity`）：预留骨架模块，默认退出常规 Gradle 构建（需 `-Pkurobridge.includeSkeletons=true` 纳入）。
+  - `platforms/be/lse`：LeviLamina（BDS + LSE）QuickJS 壳 + Node shim（`127.0.0.1` 回环 WS 游戏通道，ADR-037），当前为预览产物。
+  - `platforms/be/endstone`：Endstone C++ 薄壳（portable 层 + Endstone 接口面 + 内嵌 Node），当前为预览产物。
+- **工具链**：`tooling/` 收口平台构建入口、文档/版本/运行时门禁、三平台嵌入式打包、原生冒烟与发布收拢。
 
-   ```
-   @kuro-bridge/protocol（npm ^1.0.0）  zod schema，姊妹仓 KuroProtocol 发布，零框架依赖（无仓内副本）
-   bridge/core    依赖 protocol；零 Node API、零框架
-   bridge/embedded  依赖 core + protocol；esbuild 单文件
-   platforms/je   Gradle 多模块：:core（IPC/进程管理，零 Bukkit API）+ :paper（Paper 适配，compileOnly）；不含协议逻辑
-   platforms/be   LSE TS（编译为 JS，复用 bridge/core）+ Endstone C++ 薄壳（portable 层 + 内嵌 Node）
-   ```
+## 硬性约束
 
-   > **koishi-plugin-kurobridge 是独立仓库**（ADR-018）：作为 `kurobridge-ws` 的官方参考对端，依赖 `@kuro-bridge/protocol` 发布版本，不在本仓库内开发。
+1. **许可证 MIT，全自研**：只借鉴设计思路，严禁复制 GPL-3.0 代码（如 HuHoBot / NapCat）；腾讯闭源件（`wrapper.node` / QQNT 二进制）仅在运行期由 `napuketto` 发现拷贝，严禁打入 JAR（打包期扫描断言）。
+2. **业务核心在 TS 侧，平台薄壳零业务**：绑定、管理员、转发规则、配置校验均归 `bridge/core`；Java / C++ / QuickJS 薄壳只负责游戏事件采集、命令执行、广播、权限门与子进程看护。
+3. **`bridge/core` 平台无关**：严禁使用任何 Node API（含 `ws`、`process`、`fs`、`pino`）以及裸 `setTimeout` / `Date.now`；传输层、logger、时钟均通过接口注入，保持 target `ES2020` 与 `erasableSyntaxOnly`（保证 QuickJS 可跑），无全局单例（状态由 `CoreContext` 持有）。
+4. **协议 SSOT 在姊妹仓 `Protocol`（ADR-031 / ADR-035）**：本仓无协议副本，只经 npm 依赖 `@kuro-bridge/protocol` 消费；任何文件禁止手写消息类型，必须 `import { ... } from "@kuro-bridge/protocol"`（禁止深路径越过 package exports）。协议演进唯一路径是 `Protocol` 仓同步更新并发布新包，本仓升依赖并按需同步镜像编解码（Java `IpcFrameCodec` / C++ `ipc_frame`）。
+5. **`kurobridge` 永远是 WS 服务端角色**：只认 `kurobridge-ws` 协议并等待对端主动连入；`embedded` 与 `external` 只是打包与引导形态差异，不改变架构与业务核心；不采用 OneBot 11。
+6. **IPC 通道边界**：JE 与 Endstone 的薄壳 ↔ Node 子进程走 `stdin/stdout` JSON-lines（日志只走 `stderr`），薄壳不监听对外端口；LSE 因 `newProcess` 不暴露 stdio，采用 `127.0.0.1` 回环 WS 游戏通道（ADR-037），帧方言与生命周期语义不变。
+7. **依赖方向（只允许向下）**：
+   - `@kuro-bridge/protocol`（npm 包，零框架依赖）
+   - `bridge/core` → `@kuro-bridge/protocol` + `zod`
+   - `bridge/embedded` → `@kuro-bridge/bridge-core` + `@kuro-bridge/protocol` + `ws` + `@napuketto/cli`
+   - `platforms/be/lse` → `@kuro-bridge/bridge-core` + `@kuro-bridge/protocol` + `ws` + `vendor/lse-types/`
+   - `platforms/je` / `platforms/be/endstone` → 只做薄壳与内嵌 Node 看护，不直接承担协议状态机与业务。
+8. **明确不做的事**：不在本仓开发平台适配器（属独立仓库 `Adapter-Koishi`）或通用消息渲染层；不自建嵌入式 QQ 协议核心（由 `@napuketto/cli` 承担）；不以 `getDataFolder()` 分叉配置目录（两侧统一以服务器根目录下的 `plugins/kurobridge/` 为准）。
 
-8. **IPC 通道**：JE / Endstone 的薄壳 ↔ Node 子进程走 **stdin/stdout JSON-lines**，零端口零配置。Node 对外 WS 缺省动态端口（`listen(0)`），薄壳不监听对外端口。LSE 因 `newProcess` 不暴露 stdio，改用 127.0.0.1 回环 WS 游戏通道（ADR-037），帧方言与生命周期语义不变。
-9. **不做的事**：自研通用消息语义层（平台渲染交给独立仓库 koishi-plugin-kurobridge）、嵌入式 QQ 协议端（napukettoqq 只做协议端）、无理由的 `any`、Java 侧业务逻辑。
+## 代码风格
 
-## 工作流
+- **TS 格式化与 Lint（Biome 强制）**：4 空格缩进、LF 行尾、双引号、分号、尾逗号、行宽 100。
+- **TS 类型与复杂度红线**：
+  - 开启 `strict`、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`verbatimModuleSyntax`、`erasableSyntaxOnly`、`noUnusedLocals/Parameters`。
+  - 类型导入一律 `import type`；禁止裸 `any`（特例必须附注释说明原因）。
+  - `noFloatingPromises` 为 error（异步调用必须 `await` 或显式 `.catch`）；`noExcessiveCognitiveComplexity(15)` 为 error。
+  - 业务错误抛类型化错误，不静默吞掉；日志走注入的 `Logger` 接口。
+- **Java / C++**：
+  - `platforms/je` 采用 `-Xlint:all -Werror` 与 Spotless（Palantir），`:core` / `:paper` main 源集使用 `--release 8`，`:fabric` 使用 release 21。
+  - `platforms/be/endstone` 采用 C++20，`src/core/` portable 层零 Endstone 依赖，Win32 细节只留在 `.cpp` 中。
+- **Fallow 静态卫生（`.fallowrc.jsonc`）**：新增/修改代码不得引入未用文件、未用导出、未用类型或未用依赖；`.fallowrc.jsonc` 中的豁免必须精确并写明具体根因，严禁无脑放宽阈值。
+
+## 工作流与门禁
+
+常用命令（仓库根目录执行）：
 
 ```bash
-pnpm install            # 安装依赖
-pnpm check              # 一条入口（pre-commit 同款）：pnpm -r build 首环（ADR-035）+ biome
-                        #   + 根 tsc（bridge/*）+ lse typecheck + docs 门禁（旧 scope 口径清零
-                        #   + md 死链）+ 版本对齐门禁 + 内嵌 Node 版本门禁
-pnpm check:docs         # docs 两道门禁单跑（已含在 pnpm check，列出便于定位）
-pnpm check:versions     # 版本对齐门禁：bridge 九点 1.0.0（含 LSE）+ 协议两份（锚 = 已安装 npm 包
-                        #   @kuro-bridge/protocol 清单 version，ADR-034/035，已含在 pnpm check）
-pnpm check:runtime      # 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types /
-                        #   全部 setup-node 工作流 / embed.ts 不写字面量，ADR-044，已含在 pnpm check）
-pnpm fix                # biome 自动修复 + tsc
-pnpm test               # vitest run（TS 侧，默认 --reporter=agent --silent=passed-only，低噪音）
-pnpm -r build           # TS 全量构建（人类使用，含产物清单）
-pnpm build:quiet        # TS 静默构建（pnpm -r --silent build:quiet，仅输出错误；已含在 pnpm check）
-pnpm build:je           # Java 薄壳门禁（platforms/je gradlew build，= CI java job；静默版 pnpm build:je:quiet）
-pnpm build:endstone     # endstone portable 构建回归（cmake+build+ctest 五目标，= CI endstone job；dll 轨道仍走手动 SOP）
-pnpm build:all          # 三侧全量构建：pnpm -r build + build:je + build:endstone（静默版 pnpm build:all:quiet）
-pnpm check:all          # 全量门禁（CI 四 job 本地合体）：pnpm check + pnpm test + 平台两侧（--quiet）
-pnpm build:jar          # 全链路：TS 构建 → 嵌入式打包 → gradle :paper:shadowJar → :fabric:remapJar（tooling/packaging/build-jar.ts 链式）
-pnpm build:embed        # 只跑嵌入式打包（三平台 node + napuketto 嵌包 → paper/fabric resources）
-pnpm smoke:handshake    # 原生冒烟：宿主平台二进制 --version → IPC ready → WS 握手 → 优雅关停（CI embed 矩阵同款）
-pnpm release:pack       # 发布产物收拢：Paper/Fabric JAR + LSE/Endstone zip + SHA256SUMS（tooling/packaging/release.ts；--only jar|lse|endstone 分片）
+pnpm install                  # 安装依赖
+pnpm check                    # 全量静态门禁（pre-commit 与 CI ts job 同款）：
+                              #   build:quiet → biome → 根 tsc → LSE tsc → check:docs
+                              #   → check:versions → check:runtime → check:fallow
+pnpm test                     # Vitest 单元测试（agent 静默输出，含金样本契约与行为回放）
+pnpm fix                      # Biome 自动修复 + 根 tsc
+pnpm build:je:quiet           # Java 薄壳静默构建与测试（= CI java job）
+pnpm build:endstone           # Endstone C++ portable 层 configure + build + ctest
+pnpm check:all                # 全仓本地合体门禁（pnpm check + pnpm test + je/endstone）
+pnpm build:embed              # 嵌入式运行时打包（写共享 staging 目录 .cache/embedded-stage/）
+pnpm build:jar                # 全链路打包：TS 构建 → embed → :paper:shadowJar → :fabric:remapJar
+pnpm smoke:handshake          # 宿主平台原生冒烟（--version → ready → hello/query → 优雅关停）
+pnpm release:pack             # 发布产物收拢与校验（dist-release/，支持 --only jar|lse|endstone）
 ```
 
-> **AI 上下文节流指引**：开发期优先单包/单文件精确验证——例如 `pnpm exec vitest run bridge/core/tests/server.test.ts` 或 `pnpm --filter @kuro-bridge/bridge-core build:quiet`；`pnpm check` 已包含 `build:quiet`、`biome check`、根与 LSE `tsc` 及三项文档/版本/运行时门禁，**不要在 `pnpm check` 之外重复调用 `pnpm lint` 或裸 `pnpm -r build`**。Java 侧验证优先 `pnpm build:je:quiet`。
+单点门禁脚本：`pnpm check:docs`（旧 npm scope 口径 + Markdown 相对链接死链）、`pnpm check:versions`（bridge 十点版本与协议两份版本对齐）、`pnpm check:runtime`（内嵌 Node 版本七点对齐 `tooling/runtime-manifest.json`）、`pnpm check:fallow`（死代码与依赖卫生）。
 
-**构建顺序（硬约束）**：`pnpm -r build`（bridge/embedded 产物）→ `tooling/packaging/embed.ts` 嵌入式打包（node 官方 dist 下载校验 + napuketto 嵌包，统一产出进共享 staging 目录 `.cache/embedded-stage/`）→ `gradle :paper:shadowJar` / `:fabric:remapJar`（通过 `processResources` 只读消费）。本地 `pnpm build:jar` 经 `tooling/packaging/build-jar.ts` 链式执行四步（TS 构建 → embed 嵌包 → shadowJar → fabric remapJar，并传 `-Pkurobridge.requireEmbedded=true` 硬校验）。
+构建与 CI 机制：
 
-**CI（ADR-032，结构经 ADR-035 结论 4 简化，ADR-046 增 embed 冒烟）**：`.github/workflows/ci.yml` 四 job——ts job 只检出本仓，跑 `pnpm check && pnpm test`（check 链自含 build 首环，与本地 pre-commit 同构；lefthook 串行 check → test，ADR-035）；java job 经 mise 提供 JDK 25 跑 `gradlew build`；endstone job 于 windows runner 跑 portable 层 `cmake --preset core && cmake --build --preset core && ctest --preset core`（本地等价 = `pnpm build:endstone`）；embed job 三平台矩阵（ubuntu / ubuntu-24.04-arm / windows）各嵌本平台目标后跑 `pnpm smoke:handshake`（本地等价 = `KUROBRIDGE_EMBED_TARGETS=<平台> pnpm build:embed && pnpm smoke:handshake`）。push main / PR 触发。发布走 `.github/workflows/release.yml`（tag `v*` 触发，分片构建 + 重算 SHA256SUMS）。
+- **构建顺序**：`pnpm -r build` 产出 TS 构建物 → `tooling/packaging/embed.ts` 将 Node 运行时、`bridge/embedded` 与 `@napuketto/cli` 写入 `.cache/embedded-stage/` → Paper / Fabric Gradle 通过 `processResources` 只读消费。
+- **自动化流水线**：
+  - `.github/workflows/ci.yml`：包含 `ts`、`java`、`endstone`、`embed`（三平台原生冒烟矩阵）四个 job。
+  - `.github/workflows/release.yml`：tag `v*` 或手动触发，分片构建并重算 `SHA256SUMS.txt`。
+  - `.github/workflows/sync-protocol.yml`：定时 / 手动 / `protocol-published` 事件触发，自动同步 `@kuro-bridge/protocol` 最新版并跑通门禁后创建 PR。
+  - `.github/dependabot.yml`：按周自动维护 npm、Gradle（`/platforms/je`）与 GitHub Actions 依赖更新。
+- **环境工具链**：Node 版本 SSOT 为 `tooling/runtime-manifest.json`（与 `.nvmrc`、`mise.toml`、`engines`、`@types/node`、工作流对齐）；Java 侧由 `mise.toml` 提供 JDK 25 并使用 `platforms/je/gradlew` wrapper。
+- **实现与文档规范**：修改配置、协议或架构时先同步模块文档；`docs/` 按主题分目录，只写现行机制，不写阶段史或任务书，决策结论记入 `docs/decisions.md`。
 
-**多版本策略（ADR-021）**：`:core` 版本无关（零 MC API）；Paper 单 jar 通吃；Fabric/NeoForge 按版本矩阵构建（每 MC 版本一个 jar）；Velocity 单 jar。改版本只重编适配层，不动 `:core` 与 `bridge/core`。
+## 文档地图
 
-## 代码风格（biome 已强制，手动也须遵守）
-
-- 缩进 **space+4**，行尾 **LF**，双引号 + 分号 + 尾逗号，行宽 100（对齐 NapukettoQQ 的 biome.jsonc）。
-- 类型安全：`strict` 全家桶、`noUncheckedIndexedAccess`、`exactOptionalPropertyTypes`、`verbatimModuleSyntax`、`erasableSyntaxOnly`（产物可被 QuickJS 直接跑，不依赖 tslib/装饰器）、`noUnusedLocals/Parameters` 均为 error。
-- 类型导入一律 `import type`；禁止 `any`（例外必须注释说明原因）。
-- `noFloatingPromises` 为 error：异步调用必须 `await` 或显式 `.catch`。
-- `noExcessiveCognitiveComplexity(15)` 为 error：协议状态机强制拆分。
-- 错误处理：业务错误抛类型化错误，不静默吞掉；日志走注入的 logger 接口。
-
-## 实现模式（重要）
-
-- **一个模块一个模块实现**：开工前先读 `docs/status.md` 与 `docs/architecture/overview.md`、`docs/modules/` 下对应模块文档，按其中的实现顺序推进，不跨模块跳跃；每完成一个模块跑一次 `pnpm check`。
-- **core 无全局单例**：logger / connection / state 等都是实例化对象，由 `CoreContext` 持有——多连接多进程场景每份独立，避免状态污染。
-- **新增协议端**（如外部独立协议端）→ 在 `bridge/` 内新增包，复用 core 框架（握手/心跳/请求-响应），**不改 Java、不改协议**（协议演进的唯一路径是 KuroProtocol 仓四件套同改 + 发版，本仓只升依赖版本号，ADR-031/035）。
-- **新增平台适配**（Koishi adapter）→ 在独立仓库 koishi-plugin-kurobridge 内扩展；平台渲染（富文本/颜色码/长度收敛）只出现在那个仓库，本仓库不涉及。
-- **写代码前先更新对应模块文档**（`docs/modules/*.md`；平台包内 `docs/design.md` 只保留包级实现细节），设计先行。
-- **文档规范**：`docs/` 按主题分目录（architecture / modules / reference / guides），不写阶段史、任务书或交接册；决策结论追加到 `docs/decisions.md`，现状与缺口更新 `docs/status.md`。新增文档优先并入现有主题文件。
-
-## 环境
-
-- Node.js 24.23.0（Krypton LTS；版本 SSOT = `tooling/runtime-manifest.json`，`.nvmrc` / `mise.toml` / `engines` / CI 由 `check-runtime-versions` 门禁对齐，ADR-044 / ADR-047）；ESM，`"type": "module"`；TypeScript `NodeNext` 解析；包名统一 `@kuro-bridge/*`（`platforms/be/lse` 根包 `kurobridge` 无 scope）。
-- Java 25 工具链 + Gradle 9.7（`platforms/je`，mise 统一版本；**gradlew.bat 日常构建**，mise 的 gradle 仅一次性生成 wrapper）；**`:core`/`:paper` 字节码 `--release 8`（ADR-038 universal：1.12.2 ~ 26.3 单 jar）**，`:fabric` 保持 release 21（MC 1.21.4 运行时基线，ADR-015）。
-- LSE（`platforms/be`）使用官方 TS 声明（原 npm 包 `@levimc-lse/types` 已从 registry 下架，改用仓内 vendor 副本 `platforms/be/lse/vendor/lse-types/`），编译为 JS 后由 LeviLamina 加载。
+| 改动 / 问题 | 先读 |
+| --- | --- |
+| 文档总索引与写作规则 | `docs/README.md` |
+| 整体定位、形态边界、依赖方向与仓库结构 | `docs/architecture/overview.md` |
+| 启动、IPC、WS 会话、热载、看护、关停与平台矩阵 | `docs/architecture/runtime.md` |
+| 平台支持现状、已知缺口与优先级 | `docs/status.md` |
+| 架构与协议决策台账（ADR） | `docs/decisions.md` |
+| `bridge/core` 导出面与业务规则 | `docs/modules/bridge-core.md` |
+| `bridge/embedded` 引导层、napuketto 托管与 QR 交接 | `docs/modules/bridge-embedded.md` |
+| JE 平台（`:core` / `:paper` / `:fabric`） | `docs/modules/je.md` |
+| BE LSE 平台（QuickJS 壳 + Node shim） | `docs/modules/be-lse.md` |
+| BE Endstone 平台（C++ 薄壳 + portable 层） | `docs/modules/be-endstone.md` |
+| `config.jsonc` 配置字段、默认值与退出码契约 | `docs/reference/config.md` |
+| `kurobridge-ws` 与 IPC 帧目录速查 | `docs/reference/protocol.md` |
+| 本地环境、命令、代码规范与扩展方式 | `docs/guides/development.md` |
+| 构建链、嵌入式打包、CI、发布与排障 | `docs/guides/build.md` |
+| 工具链脚本与沙盒入口盘点 | `tooling/readme.md` |

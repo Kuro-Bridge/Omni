@@ -14,13 +14,13 @@ import { join } from "node:path";
 
 /** runtime-manifest.json 的形状（构建期消费面）。 */
 export interface RuntimeManifest {
-    /** 精确 semver（如 26.13.0），必须是 LTS 线的补丁版本——dist 文件名据此拼接。 */
+    /** 精确 semver（如 24.23.0），必须是 LTS 线的补丁版本——dist 文件名据此拼接。 */
     readonly nodeVersion: string;
     /** 内嵌目标（PlatformKey，如 win-x64 / linux-arm64）；顺序即 embed 产物顺序。 */
     readonly targets: readonly string[];
 }
 
-/** 精确 semver：拒绝 `26` / `^26.13.0` / `latest` 之类的浮动值进嵌包版本 SSOT。 */
+/** 精确 semver：拒绝 `24` / `^24.23.0` / `latest` 之类的浮动值进嵌包版本 SSOT。 */
 const EXACT_SEMVER = /^\d+\.\d+\.\d+$/;
 
 /**
@@ -30,12 +30,7 @@ const EXACT_SEMVER = /^\d+\.\d+\.\d+$/;
 const KNOWN_TARGET = /^(win|linux)-(x64|arm64)$/;
 
 /** 构建期支持的全部目标（错误提示与文档用；顺序即默认产出顺序）。 */
-export const KNOWN_TARGETS: readonly string[] = [
-    "win-x64",
-    "win-arm64",
-    "linux-x64",
-    "linux-arm64",
-];
+const KNOWN_TARGETS: readonly string[] = ["win-x64", "win-arm64", "linux-x64", "linux-arm64"];
 
 /**
  * 嵌入式运行时共享 staging 目录（SSOT）：embed.ts 单次写入，Paper / Fabric Gradle

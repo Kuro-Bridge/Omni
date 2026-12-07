@@ -51,7 +51,7 @@ describe("缺失 → 生成默认并返回 defaultConfig（'wx' 落盘语义）"
         const text = await readFile(configPath(), "utf8");
         expect(parseJsonc(text)).toEqual(loaded);
         expect(loaded).toEqual(defaultConfig(loaded.token));
-        expect(loaded.token).toMatch(/^[0-9a-f]{32}$/); // 首启随机 token（ADR-040，对齐 embedded/Pure）
+        expect(loaded.token).toMatch(/^[0-9a-f]{32}$/); // 首启随机 token（ADR-040，对齐 embedded/PureJE）
         expect(text).toContain("KuroBridge 配置文件"); // 注释即文档（模板头）
         expect(text.endsWith("\n")).toBe(true);
         expect(

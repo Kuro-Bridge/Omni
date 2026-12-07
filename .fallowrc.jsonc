@@ -1,0 +1,25 @@
+{
+    // fallow 配置：Omni 专用。只豁免已确认的独立入口、跨包/编译期约束与工具期依赖，
+    // 不放宽检测阈值。
+    "$schema": "./node_modules/fallow/schema.json",
+    "entry": [
+        // 开发与沙盒验收用独立脚本入口（由外部 node 进程直接拉起，无静态 import）
+        "bridge/embedded/stub/peer.ts",
+        "tooling/paper/fake-player.ts"
+    ],
+    "ignorePatterns": [
+        // 第三方 vendored 类型声明原样副本（见 platforms/be/lse/vendor/lse-types/README.md）
+        "platforms/be/lse/vendor/**"
+    ],
+    // 根 tsconfig 开启 declaration: true，导出函数/类的选项参数接口必须 export（否则 TS4023），
+    // 允许仅在同文件签名中引用的导出类型/接口不报 unused-type
+    "ignoreExportsUsedInFile": {
+        "interface": true,
+        "type": true
+    },
+    "ignoreDependencies": [
+        // bridge/embedded/package.json 的 @napuketto/cli 由 tooling/packaging/embed.ts
+        // 读取其精确版本并在打包期安装打入 napuketto.zip，运行期由子进程执行，源码不 import
+        "@napuketto/cli"
+    ]
+}

@@ -56,7 +56,7 @@ src/
 ├── events.h/.cpp     # 游戏事件→出帧（chat/join/quit/death + status 快照）
 └── core/             # portable 层（零 endstone 依赖，可独立构建测试）
     ├── json.h/.cpp           # 最小 JSON（R4）
-    ├── ipc_frame.h/.cpp      # 帧编解码（协议 0.4.0 zod 的 C++ 硬编码副本）
+    ├── ipc_frame.h/.cpp      # 帧编解码（协议 zod 的 C++ 硬编码副本）
     ├── process_factory.h/.cpp# Win32 进程拉起（R6 句柄精确继承）
     ├── node_ipc.h/.cpp       # JSON-lines 通道 + ready/请求-响应 + PID 文件 + 双关机路径
     ├── node_supervisor.h/.cpp# 看护器状态机（退避/放弃/autoRestart）

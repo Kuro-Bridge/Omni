@@ -1,7 +1,7 @@
 {
     "name": "@kuro-bridge/bridge-embedded",
     "version": "1.0.0",
-    "description": "嵌入式瘦身对端：内嵌 napukettoqq 协议端，esbuild 单文件打进 JAR",
+    "description": "嵌入式瘦身对端：内嵌 napuketto 协议端，esbuild 单文件打进 JAR",
     "type": "module",
     "private": true,
     "files": [

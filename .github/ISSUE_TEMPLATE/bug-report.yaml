@@ -58,7 +58,7 @@ body:
         - 服务端版本: <!-- 例如 Paper 1.21.4 -->
         - kurobridge JAR 版本: <!-- 例如 1.0.0 -->
         - 打包形态: <!-- embedded（内嵌 napuketto）/ external（外部对端连入） -->
-        - 对端与协议版本: <!-- 例如 koishi-plugin-kurobridge 0.2.0 / kurobridge-ws 0.4.0 -->
+        - 对端与协议版本: <!-- 例如 Adapter-Koishi / kurobridge-ws 1.x -->
     validations:
       required: true
   - type: textarea

@@ -4,7 +4,7 @@
  * - 监听参数化（MVP-3）：构造器收 { host, port }（缺省 = 动态端口 + 全部接口）；external
  *   形态的固定端口连入点由 bootstrap 从 config.ws 读出传入。core 的 `WsServer` 接口不感知
  *   监听参数：start() 返回实际端口的契约不变。
- * - 绑定失败语义（MVP-3）：EADDRINUSE 不在构造时抛（实测 Node 26 + ws 8.x：构造时同步发起
+ * - 绑定失败语义（MVP-3）：EADDRINUSE 不在构造时抛（实测 Node + ws 8.x：构造时同步发起
  *   listen，失败经底层 http server 以 error 事件异步转发）→ start() 以先挂的一次性 error
  *   监听收口，reject `WsBindError`（含 host/port 与原因），宿主打日志后非零退出；重启收敛
  *   于 Java 看护器退避（DEBT-2 语义），不新增重试机制。

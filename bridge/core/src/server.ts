@@ -78,7 +78,7 @@ export interface ServerTimeouts {
 export const DEFAULT_HELLO_TIMEOUT_MS = 10_000;
 export const DEFAULT_IDLE_TIMEOUT_MS = 30_000;
 /** command_result 流式分片默认每片行数（仅协商出 command_streaming 且输出超出阈值时启用；0 = 禁用自动分片） */
-export const DEFAULT_COMMAND_CHUNK_SIZE = 50;
+const DEFAULT_COMMAND_CHUNK_SIZE = 50;
 
 const KNOWN_INBOUND_TYPE_SET: ReadonlySet<string> = new Set<WsInboundType>(WS_INBOUND_TYPES);
 

@@ -4,12 +4,12 @@
 
 | 工具 | 版本 | 说明 |
 | --- | --- | --- |
-| Node.js | 26（CI 与 `mise.toml`） | ESM；`package.json` 要求 `>=26` |
+| Node.js | 与 `tooling/runtime-manifest.json` 对齐 | ESM；`package.json` `engines.node` 由门禁对齐 |
 | pnpm | 11.6.0 | 版本由 `devEngines` 钉住 |
 | Java | 25 工具链，main 源集 `--release 8`（`:core`/`:paper`，ADR-038）；`:fabric` release 21 | 仅 `platforms/je`；日常用 `gradlew.bat` / `./gradlew` |
-| Gradle | 9.7（wrapper） | 不用全局 gradle |
+| Gradle | wrapper（`platforms/je/gradle/wrapper`） | 不用全局 gradle |
 | CMake / Ninja | ≥ 3.29 / 任意 | 仅 `platforms/be/endstone` |
-| mise | 可选 | `mise install` 一次性装 node 26 + java 25 |
+| mise | 可选 | `mise install` 一次性装 node + java 25 |
 
 ```bash
 pnpm install
@@ -21,7 +21,7 @@ pnpm test         # vitest
 
 | 命令 | 作用 |
 | --- | --- |
-| `pnpm check` | `pnpm -r build` → `biome check .` → 根 `tsc --noEmit` → LSE `tsc --noEmit` → docs 两门禁 → 版本对齐 → 内嵌 Node 版本七点 |
+| `pnpm check` | `pnpm -r build` → `biome check .` → 根 `tsc --noEmit` → LSE `tsc --noEmit` → docs 两门禁 → 版本对齐 → 内嵌 Node 版本七点 → fallow 死代码门禁 |
 | `pnpm test` | vitest（bridge/*、platforms/be/*、tooling/**） |
 | `pnpm fix` | biome 自动修复 + 根 tsc |
 | `pnpm build` | `pnpm -r build`（core / embedded / lse） |
@@ -33,14 +33,15 @@ pnpm test         # vitest
 | `pnpm build:embed` | 只跑嵌入式打包（三平台 node + napuketto → paper/fabric resources） |
 | `pnpm smoke:handshake` | 原生冒烟：宿主平台二进制 `--version` → IPC ready → WS 握手 → 优雅关停 |
 | `pnpm check:docs` | 文档口径 + 死链两道门禁 |
-| `pnpm check:versions` | bridge 六点 + 协议两份版本对齐 |
+| `pnpm check:versions` | bridge 十点 + 协议两份版本对齐 |
 | `pnpm check:runtime` | 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types / 工作流 / embed.ts） |
+| `pnpm check:fallow` | fallow 死代码与依赖卫生门禁（`.fallowrc.jsonc`） |
 
 pre-commit（lefthook）串行跑 `pnpm check` → `pnpm test`（`parallel: false`，避免 build 清空 `dist` 与 vitest 解析竞态）。CI 的 ts job 复跑同一命令链；java job 跑 `gradlew build`；endstone job 跑 `core` 三连；embed job 三平台矩阵各嵌本平台目标后跑 `smoke:handshake`。
 
 ## 版本对齐
 
-bridge 版本族（当前 `1.0.0`）共六点，改版本必须同改：
+bridge 版本族（SSOT = 根 `package.json`）共十点，改版本必须同改（以 `check-versions` 门禁为准）：
 
 1. 根 `package.json` 的 `version`
 2. `bridge/embedded/package.json` 的 `version`
@@ -48,20 +49,22 @@ bridge 版本族（当前 `1.0.0`）共六点，改版本必须同改：
 4. `platforms/je/paper/src/main/resources/plugin.yml` 的 `version:`（ADR-038 起经典清单）
 5. `platforms/je/build.gradle.kts` 的根级 `version = "..."`
 6. 同文件 `subprojects` 的 `version = "..."`
+7. `platforms/be/lse/package.json` 的 `version`
+8. `platforms/be/lse/manifest.json` 的 `version`
+9. `platforms/be/lse/src/runtime/index.ts` 的 `BRIDGE_VERSION`
+10. `platforms/be/endstone/src/main.cpp` 的 `ENDSTONE_PLUGIN` version
 
 协议版本族共两份，锚点是**已安装 npm 包**的 version：
 
 1. `bridge/core/node_modules/@kuro-bridge/protocol/package.json` 的 `version`（实际安装版本）
 2. `platforms/je/core/.../KurobridgeVersions.java` 的 `PROTOCOL_VERSION`
 
-LSE 的 `manifest.json`（`version` 为字符串）/ `BRIDGE_VERSION` 与 Endstone 的插件版本当前**不在**门禁内，改动需手动同步。
-
 ### 内嵌 Node 版本（七点）
 
-SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（当前 `26.13.0`，ADR-044）。升级只改这一处，`pnpm check:runtime` 会逐条指出其余各点：
+SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（ADR-044 / ADR-047）。升级只改这一处，`pnpm check:runtime` 会逐条指出其余各点：
 
 1. `tooling/runtime-manifest.json`（唯一来源；必须精确 semver）
-2. `mise.toml` 的 `node`（精确版本，不接受 `"26"` 浮动）
+2. `mise.toml` 的 `node`（精确版本，不接受主版本浮动）
 3. `.nvmrc`（CI 的 `node-version-file` 读数）
 4. 根 `package.json` 的 `engines.node`（`>=<version>`）
 5. 根 `@types/node` 与 `platforms/be/lse` 的 `@types/node` 主版本
@@ -112,7 +115,7 @@ SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（当前 `26.13.0`，AD
 
 ### 新增协议帧
 
-唯一路径：KuroProtocol 仓四件套同改 + 发版 → 本仓升 `@kuro-bridge/protocol` 依赖 → 按需改 `bridge/core`、Java codec、C++ `ipc_frame`。**不要在本仓新增手写帧类型**。改完跑 `pnpm check` 与金样本测试。
+唯一路径：Protocol 仓四件套同改 + 发版 → 本仓升 `@kuro-bridge/protocol` 依赖 → 按需改 `bridge/core`、Java codec、C++ `ipc_frame`。**不要在本仓新增手写帧类型**。改完跑 `pnpm check` 与金样本测试。
 
 ### 新增平台适配
 

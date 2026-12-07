@@ -3,7 +3,7 @@
  *
  * - 路径：优先 `<服务器根>/plugins/kurobridge/config.jsonc`；缺失且存在旧版
  *   `config.json` 时回退读取（JSONC 解析器是 JSON 超集，旧文件原样可读，不迁移不重命名）；
- *   两文件都缺 → 生成带注释 JSONC 模板落盘（含随机 token，开箱即鉴权，对齐 Pure 线）。
+ *   两文件都缺 → 生成带注释 JSONC 模板落盘（含随机 token，开箱即鉴权，对齐 PureJE）。
  * - watch：轮询 mtime（默认 2s，unref 不阻止退出）。选轮询而非 fs.watch：
  *   Windows/网络盘的 fs.watch 事件语义不可靠且平台差异大，轮询实现更简单可测
  *   （任务书 §1.2「文件监听 vs 控制台命令」二选一的决策，理由见 MVP1-NOTES）。
@@ -37,7 +37,7 @@ export interface NodeConfigStoreOptions {
 const CONFIG_RELATIVE = join("plugins", "kurobridge", "config.jsonc");
 const LEGACY_CONFIG_RELATIVE = join("plugins", "kurobridge", "config.json");
 
-/** 首启随机 token 的字节数（16 字节 → 32 位小写 hex，形状对齐 Pure 线 ConfigBootstrap） */
+/** 首启随机 token 的字节数（16 字节 → 32 位小写 hex，形状对齐 PureJE ConfigBootstrap） */
 const TOKEN_BYTES = 16;
 
 export class NodeConfigStore implements ConfigStore {

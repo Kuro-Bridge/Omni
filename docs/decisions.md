@@ -1,6 +1,6 @@
 # 决策台账（ADR-001 ~ ADR-046）
 
-只保留结论与理由。代码注释中的 ADR 编号以本表为准；KuroProtocol 仓另有独立的 ADR-001~003 序列，与本表**无编号对应关系**。
+只保留结论与理由。代码注释中的 ADR 编号以本表为准；Protocol 仓另有独立的 ADR 序列，与本表**无编号对应关系**。
 
 ## 架构与工程
 
@@ -31,8 +31,8 @@
 | ADR-035 | 2026-09-18 | 门禁链 build 前置；协议镜像退役；版本锚改为已安装 npm 包 | 校验在发布面进行；消除仓内协议副本 |
 | ADR-036 | 2026-09-19 | 主仓金样本 fixture-driven 双层检查；删除 embedded 悬空 `types` | 协议消费正确性有机器防线；诚实导出面 |
 | ADR-038 | 2026-10-25 | Java 字节码基线降 8（`--release 8`，取代 ADR-002/015 的 target 21）：Paper 单 jar universal 覆盖 1.12.2 ~ 26.3。经典 `plugin.yml`（1.19.4+ 专属 `paper-plugin.yml` 弃用）；新增 `:paper-legacy` 模块隔离旧 Adventure 序列化器（`PlainTextComponentSerializer` → `PlainComponentSerializer` 兼容链）；`Compat` 运行期探测（`AsyncChatEvent` 有无 → 现代或 legacy 聊天监听，不双注册）；死亡/广播走全版本 String 路径；IPC 日志展示层剥传输前缀（`IpcLogLines`） | Paper 26.3 捆绑 Adventure 5.2 删除 `PlainComponentSerializer`，静态初始化失败致聊天/死亡监听全崩（QQ→MC 正常、MC→QQ 崩）；1.16.5/1.12.2 运行 Java 8，字节码与 SE API 双锁；ADR-034 传输契约不变，套娃前缀只在「中继到控制台」最后一跳剥离 |
-| ADR-039 | 2026-10-25 | 消费 napuketto 0.2.0（`@napuketto/cli` 精确 pin 0.1.20 → 0.2.0）：宿主 env 钉 `NAPUKETTO_LOG_FORMAT=single-line` + `NAPUKETTO_NO_BANNER=1`；关停改「停止哨兵 `<数据根>/napuketto.stop`（内容 all）优先、taskkill 树杀兜底（10s 超时）」，哨兵路径恢复退出码展示（exit 0），树杀兜底仍不展示机制性 code=1；ANSI 剥离/QR 折叠/banner 丢弃/噪音表保留为防御层 | 上游 0.2.0 落地日志可配置化与优雅关停契约（NapukettoQQ PR #22）：非 TTY 自动 single-line 无色、默认级别重分配（校准/接收/mmkv 降 debug）源头降噪；子协议 `kurobridge-ws.v1` 与 PROTOCOL_VERSION 0.4.0 不变，仅自报身份变 `napukettoqq/0.4.0` |
-| ADR-040 | 2026-10-25 | 配置面 JSONC 化：配置文件改 `plugins/kurobridge/config.jsonc`（严格 JSON 超集：行/块注释 + 行尾逗号，剥离输出与输入等长保行号）；首启生成带注释模板并写入 32 位 hex 随机 token（全形态，对齐 Pure 线）；旧 `config.json` 回退读取、不迁移不重命名；模板形状由「parseJsonc + parseConfig 回环」单测锁死 | 生成件即文档——裸 JSON 无引导，服主一头雾水；等长输出让 JSON.parse 报错行号直接定位手改处；回退而非迁移，避免首启意外改写服主已有文件；解析器放 bridge/core（零 Node API，LSE QuickJS 共用）；解析失败仍走降级运行不变 |
+| ADR-039 | 2026-10-25 | 消费 napuketto 0.2.0（`@napuketto/cli` 精确 pin 0.1.20 → 0.2.0）：宿主 env 钉 `NAPUKETTO_LOG_FORMAT=single-line` + `NAPUKETTO_NO_BANNER=1`；关停改「停止哨兵 `<数据根>/napuketto.stop`（内容 all）优先、taskkill 树杀兜底（10s 超时）」，哨兵路径恢复退出码展示（exit 0），树杀兜底仍不展示机制性 code=1；ANSI 剥离/QR 折叠/banner 丢弃/噪音表保留为防御层 | 上游 0.2.0 落地日志可配置化与优雅关停契约（Napuketto PR #22）：非 TTY 自动 single-line 无色、默认级别重分配（校准/接收/mmkv 降 debug）源头降噪；子协议 `kurobridge-ws.v1` 与 PROTOCOL_VERSION 0.4.0 不变，仅自报身份变 `napuketto/0.4.0` |
+| ADR-040 | 2026-10-25 | 配置面 JSONC 化：配置文件改 `plugins/kurobridge/config.jsonc`（严格 JSON 超集：行/块注释 + 行尾逗号，剥离输出与输入等长保行号）；首启生成带注释模板并写入 32 位 hex 随机 token（全形态，对齐 PureJE）；旧 `config.json` 回退读取、不迁移不重命名；模板形状由「parseJsonc + parseConfig 回环」单测锁死 | 生成件即文档——裸 JSON 无引导，服主一头雾水；等长输出让 JSON.parse 报错行号直接定位手改处；回退而非迁移，避免首启意外改写服主已有文件；解析器放 bridge/core（零 Node API，LSE QuickJS 共用）；解析失败仍走降级运行不变 |
 | ADR-041 | 2026-10-25 | embedded onboarding 闭环与退出码契约：`embedded.napuketto.qq/logLevel` 上浮主配置，连接参数（url/token）由宿主按内嵌 CLI 版本注入——支持 `NAPKETTO_CONFIG_JSON`（0.3.0+）走内联，旧版回退 `NAPKETTO_CONFIG` + WARN（面向上游 fix4 契约编程，不写过渡 TOML 生成器）；Node 退出码收敛为 0 优雅 / 1 可重试 / 2 配置未就绪（`CONFIG_NOT_READY_EXIT_CODE`），上游 napuketto `exit 78` 映射 2；:core 看护器对 exit 2 进入 blocked-on-config 终态（不计窗、不退避、单条 SEVERE 指路）；NodeIpc EOF 后有界等待真实退出码、退出通知先于 start future 失败完成、观察到退出即清 pid 文件 | 配置守卫 fatal 走退避重启是纯风暴（占位 qq → 3 次重试同败刷屏）；stdout EOF 先于进程状态翻转曾致看护器只见「exit=未知」，识别不了契约；`managed:false` 逃生门不设（高级用法走 external 形态）；paper/fabric/lse 命令文案同步区分「配置未就绪」与「反复崩溃」 |
 | ADR-042 | 2026-10-26 | 首个公开发版 1.0.0 与产物分层：主仓与纯净线同版；Paper / Fabric 为正式产物，LSE / Endstone 标注预览（真机联调未完成）；新增 `pnpm release:pack`（`tooling/packaging/release.ts`）收拢四类产物 + `SHA256SUMS.txt`，打包期校验嵌入清单 sha256、JAR 必需条目与腾讯闭源件红线；版本以 `v<version>` tag 与 GitHub Release 发布，`CHANGELOG.md` 按版本记录 | 发布前无 tag、变更日志与分发件，服主只能自行构建；预览标注避免把 ABI 构建成功当成行为背书；校验放在打包期而非构建期，保证上传的字节就是被校验的字节 |
 | ADR-043 | 2026-10-28 | 撤销 `:paper-legacy` 模块（ADR-038 引入的旧 Adventure 序列化器隔离层）：`PlainText` 砍掉 `PlainComponentSerializer` 回退分支，收敛为 `PlainTextComponentSerializer` 单路径（隔离 holder 与首用解析缓存一并去除；产物形态与运行行为不变） | 版本事实修正：`PlainTextComponentSerializer` 所在的 `adventure-text-serializer-plain` 自 adventure 4.8.0（2021-05）引入并存活至 5.x，覆盖矩阵内全部捆绑 Adventure 的 Paper（1.16.5 起捆绑；1.19~1.20.5 为 4.9~4.14；1.21.x 为 4.x 末段；26.x 为 5.2）。ADR-038 注释「4.15+ / Paper 1.20.6+ 捆绑」归因错误（4.15 仅是旧序列化器弃用点），回退分支在支持矩阵上无可触发版本，属死代码；隔离模块的双 API 世界维护成本换不来任何真实覆盖。理论缺口仅剩 adventure <4.8 的极早期 Paper 1.16.5 build（不在矩阵；该档聊天/死亡本走 String 路径）。农场实测佐证：1.21.11 捆 adventure 4.26.1，26.2/26.3 捆 5.2.0 |
@@ -56,7 +56,7 @@
 | ADR-028 | 2026-09-13 | external 基座：`config.ws` 监听段、绑定失败交看护器、空 token WARN | 固定端口可配；失败不新增重试机制 |
 | ADR-029 | 2026-09-14 | embedded：napuketto CLI 嵌包、固定端口强制、文件式 QR 交接、taskkill 树杀 | 平台端自带、开箱扫码；树杀避免孤儿持锁 |
 | ADR-030 | 2026-09-14 | 品牌 KuroBot → KuroBridge，协议 0.4.0 | 唯一 breaking 是子协议字符串，帧形状零变化；one-name-only 不迁移 |
-| ADR-031 | 2026-09-16 | 协议 SSOT 移交 KuroProtocol，本仓只经 npm 消费 | 跨仓契约单一来源。阶段 1 的只读镜像已由 ADR-035 退役 |
+| ADR-031 | 2026-09-16 | 协议 SSOT 移交 Protocol，本仓只经 npm 消费 | 跨仓契约单一来源。阶段 1 的只读镜像已由 ADR-035 退役 |
 | ADR-037 | 2026-09-19 | LSE 采用 R2′「WS 回环薄壳」：QuickJS 壳 + Node shim 宿主 core | LSE `newProcess` 不暴露 stdio；帧方言与生命周期语义不变 |
 
 ## 已失效 / 被取代

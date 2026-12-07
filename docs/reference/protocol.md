@@ -4,15 +4,15 @@
 
 | 契约 | 权威来源 |
 | --- | --- |
-| 协议规格（逐帧字段表、时序、重连、安全） | KuroProtocol 仓 [`docs/peer-guide.md`](https://github.com/Kuro-Bridge/KuroProtocol/blob/main/docs/peer-guide.md) |
-| 帧名与字段（zod schema） | KuroProtocol `src/`，发布为 npm 包 [`@kuro-bridge/protocol`](https://www.npmjs.com/package/@kuro-bridge/protocol) |
-| 版本 | KuroProtocol `src/meta.ts` 的 `PROTOCOL_VERSION`（当前 **1.0.0**） |
-| 金样本（JSON fixtures） | KuroProtocol `fixtures/v1.0/`（npm 包内随 `fixtures/` 发布） |
+| 协议规格（逐帧字段表、时序、重连、安全） | Protocol 仓 [`docs/peer-guide.md`](https://github.com/Kuro-Bridge/Protocol/blob/main/docs/peer-guide.md) |
+| 帧名与字段（zod schema） | Protocol `src/`，发布为 npm 包 [`@kuro-bridge/protocol`](https://www.npmjs.com/package/@kuro-bridge/protocol) |
+| 版本 | Protocol `src/meta.ts` 的 `PROTOCOL_VERSION` |
+| 金样本（JSON fixtures） | Protocol `fixtures/v<major.minor>/`（npm 包内随 `fixtures/` 发布） |
 | 本仓协议消费方式 | 依赖 `@kuro-bridge/protocol@^1.0.0`，**无仓内副本** |
 
 本仓不手写消息类型：所有帧必须 `import { ... } from "@kuro-bridge/protocol"`。Java / C++ 的帧编解码是人工维护的镜像，由门禁与集成测试兜底。
 
-协议演进只能走 KuroProtocol 仓四件套（schema + peer-guide + fixtures + changelog）同改并发版，本仓只升依赖版本号。
+协议演进只能走 Protocol 仓四件套（schema + peer-guide + fixtures + changelog）同改并发版，本仓只升依赖版本号。
 
 ## 2. 传输与帧格式
 
@@ -34,26 +34,26 @@
 
 | 帧 | id | body | 说明 |
 | --- | --- | --- | --- |
-| `hello` | ✅ | `{peerId, platform, version, protocolVersion, token?, client?, capabilities?}` | 握手；`token` / `client` 缺省省略键禁空串，`capabilities` 交集协商 |
-| `ping` | ✅ | `{timestamp}` | 心跳请求 |
-| `chat` | ❌ | `{channel, sender, content}` | 平台 → 游戏聊天（事件） |
-| `command` | ✅ | `{command, source:{channel, userId}}` | 群指令；管理员判定在服务端 |
-| `query` | ✅ | `{kind: "status" \| "bindings" \| "players"}` | 查询 |
+| `hello` | 是 | `{peerId, platform, version, protocolVersion, token?, client?, capabilities?}` | 握手；`token` / `client` 缺省省略键禁空串，`capabilities` 交集协商 |
+| `ping` | 是 | `{timestamp}` | 心跳请求 |
+| `chat` | 否 | `{channel, sender, content}` | 平台 → 游戏聊天（事件） |
+| `command` | 是 | `{command, source:{channel, userId}}` | 群指令；管理员判定在服务端 |
+| `query` | 是 | `{kind: "status" \| "bindings" \| "players"}` | 查询 |
 
 ### Server → Peer
 
 | 帧 | id | body | 说明 |
 | --- | --- | --- | --- |
-| `hello_ack` | ✅ | `{ok:true, serverId, version, protocolVersion, channelBindings, capabilities?}` 或 `{ok:false, error, code?}` | 握手结果（1.0.0 失败体统一为 `error` + `code?`） |
-| `pong` | ✅ | `{timestamp}` | 心跳响应（同 id） |
-| `chat` | ❌ | `{channel, playerName, playerUuid?, content, [ENV]}` | 游戏 → 平台聊天 |
-| `join` / `leave` | ❌ | `{channel, playerName, playerUuid?, [ENV]}` | 进服 / 退服 |
-| `death` | ❌ | `{channel, playerName, playerUuid?, message, [ENV]}` | 死亡；`message` 可为空串，1.0.0 字段名对齐 `playerName` |
-| `status` | ❌ | `{tps, onlinePlayers, uptimeSeconds, players?, [ENV]}` | 全服状态，无 `channel` |
-| `server_start` / `server_stop` | ❌ | `{[ENV]}` | 全服生命周期事件，无 `channel` |
-| `bindings_updated` | ❌ | `{channelBindings, [ENV]}` | 全量绑定列表（非增量） |
-| `command_result` | ✅ | `{ok:true, output?, chunkIndex?, totalChunks?, isFinal?}` 或 `{ok:false, error, code?}` | 命令执行结果；协商出 `command_streaming` 时可流式分段 |
-| `query_result` | ✅ | `{ok:true, kind, data}` 或 `{ok:false, error, code?}` | 1.0.0 按 `kind` 判别联合体：`status` / `bindings` / `players` |
+| `hello_ack` | 是 | `{ok:true, serverId, version, protocolVersion, channelBindings, capabilities?}` 或 `{ok:false, error, code?}` | 握手结果（1.0.0 失败体统一为 `error` + `code?`） |
+| `pong` | 是 | `{timestamp}` | 心跳响应（同 id） |
+| `chat` | 否 | `{channel, playerName, playerUuid?, content, [ENV]}` | 游戏 → 平台聊天 |
+| `join` / `leave` | 否 | `{channel, playerName, playerUuid?, [ENV]}` | 进服 / 退服 |
+| `death` | 否 | `{channel, playerName, playerUuid?, message, [ENV]}` | 死亡；`message` 可为空串，字段名对齐 `playerName` |
+| `status` | 否 | `{tps, onlinePlayers, uptimeSeconds, players?, [ENV]}` | 全服状态，无 `channel` |
+| `server_start` / `server_stop` | 否 | `{[ENV]}` | 全服生命周期事件，无 `channel` |
+| `bindings_updated` | 否 | `{channelBindings, [ENV]}` | 全量绑定列表（非增量） |
+| `command_result` | 是 | `{ok:true, output?, chunkIndex?, totalChunks?, isFinal?}` 或 `{ok:false, error, code?}` | 命令执行结果；协商出 `command_streaming` 时可流式分段 |
+| `query_result` | 是 | `{ok:true, kind, data}` 或 `{ok:false, error, code?}` | 按 `kind` 判别联合体：`status` / `bindings` / `players` |
 
 > `chat` 在两个方向的 body 形状不同：游戏侧用 `playerName`，平台侧用 `sender`。消费方按方向选类型。
 
@@ -63,22 +63,22 @@
 
 | 帧 | id | body | 说明 |
 | --- | --- | --- | --- |
-| `ready` | ❌ | `{wsPort, autoRestart?}` | WS 已监听；`autoRestart` 缺省按 true |
-| `broadcast` | ✅ | `{channel, message}` | 请求游戏内广播；薄壳回 `broadcast_result` |
-| `execute_command` | ✅ | `{command}` | 请求执行服务器命令；薄壳回 `execute_command_result` |
+| `ready` | 否 | `{wsPort, autoRestart?}` | WS 已监听；`autoRestart` 缺省按 true |
+| `broadcast` | 是 | `{channel, message}` | 请求游戏内广播；薄壳回 `broadcast_result` |
+| `execute_command` | 是 | `{command}` | 请求执行服务器命令；薄壳回 `execute_command_result` |
 
 ### 薄壳 → Node
 
 | 帧 | id | body | 说明 |
 | --- | --- | --- | --- |
-| `game_chat` | ❌ | `{playerName, playerUuid?, content}` | 聊天事件 |
-| `player_join` / `player_quit` | ❌ | `{playerName, playerUuid?}` | 进出服 |
-| `player_death` | ❌ | `{playerName, playerUuid?, message}` | 死亡；1.0.0 对齐 `playerName`，`message` 可空串 |
-| `status` | ❌ | `{tps, onlinePlayers, uptimeSeconds, players?}` | 状态快照（复用 `statusSnapshotSchema`） |
-| `config_reload` | ❌ | `{}` | 请求重读配置 |
-| `shutdown` | ❌ | `{reason}` | 关机通知；随后薄壳关 stdin |
-| `broadcast_result` | ✅ | `{ok}` 或 `{ok:false,error}` | 广播回执 |
-| `execute_command_result` | ✅ | 命令结果体 | 执行完回执，可带 `output` |
+| `game_chat` | 否 | `{playerName, playerUuid?, content}` | 聊天事件 |
+| `player_join` / `player_quit` | 否 | `{playerName, playerUuid?}` | 进出服 |
+| `player_death` | 否 | `{playerName, playerUuid?, message}` | 死亡；对齐 `playerName`，`message` 可空串 |
+| `status` | 否 | `{tps, onlinePlayers, uptimeSeconds, players?}` | 状态快照（复用 `statusSnapshotSchema`） |
+| `config_reload` | 否 | `{}` | 请求重读配置 |
+| `shutdown` | 否 | `{reason}` | 关机通知；随后薄壳关 stdin |
+| `broadcast_result` | 是 | `{ok}` 或 `{ok:false,error}` | 广播回执 |
+| `execute_command_result` | 是 | 命令结果体 | 执行完回执，可带 `output` |
 
 IPC 帧名描述平台事件源（`game_chat` / `player_join` / …），不带 `channel`；频道 fan-out 是 Node 侧业务。
 
@@ -130,4 +130,4 @@ Peer                          Server
 
 - `bridge/core/tests/golden.fixtures.test.ts` 对已安装 npm 包内的 fixtures 做契约校验、SHA256 双向完整性、版本轴锚定，并用 `KurobridgeServer` 回放可观测行为。
 - `:core` JUnit 的 `IpcFrameCodecTest` 校验 Java 侧 IPC 编解码与 zod 逐字段一致。
-- 接入新对端时，以 KuroProtocol 的 `peer-guide.md` 与 fixtures 为准，不要以本页速查表替代字段级规格。
+- 接入新对端时，以 Protocol 的 `peer-guide.md` 与 fixtures 为准，不要以本页速查表替代字段级规格。

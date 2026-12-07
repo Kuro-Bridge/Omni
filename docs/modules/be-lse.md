@@ -66,11 +66,11 @@ plugins/kurobridge/
 ├── manifest.json        # LeviLamina 插件清单（扁平格式），与 index.js 同目录
 ├── index.js             # 壳（dist/index.js）
 ├── bin/index.mjs        # Node shim（dist/bin/index.mjs）
-├── bin/node.exe         # 服主自备（发布 zip 不含 node）；Windows 用 node.exe，其它平台用 PATH 上的 node（≥20，建议 26）
+├── bin/node.exe         # 服主自备（发布 zip 不含 node）；Windows 用 node.exe，其它平台用 PATH 上的 node（建议 24+）
 └── config.jsonc         # 首次运行生成注释模板（随机 token），服主编辑
 ```
 
-`manifest.json` 的 `version`（字符串）、`src/runtime/index.ts` 的 `BRIDGE_VERSION` 与包版本当前均为 `1.0.0`，但 **LSE 未纳入 `check-versions` 六点门禁**，升级时需手动同步。
+`manifest.json` 的 `version`（字符串）、`src/runtime/index.ts` 的 `BRIDGE_VERSION` 与包版本随根 `package.json` 纳入 `check-versions` 十点门禁对齐。
 
 ## 配置
 

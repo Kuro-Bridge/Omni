@@ -93,7 +93,7 @@ zod schema 的唯一定义处。解析规则：
 
 ## 测试
 
-`bridge/core/src` 下 8 个测试文件，覆盖：
+`bridge/core/tests` 与 `bridge/core/src/business/__tests__` 覆盖：
 
 - 握手（版本、鉴权、重复 hello、超时、关闭码）、心跳、空闲检测、未知帧、query、command 分发。
 - Relay 双向路由、绑定变更推送、IPC 超时、断连一致性、配置重载、关机。

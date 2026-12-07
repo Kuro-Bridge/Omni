@@ -9,9 +9,9 @@
  * validateFixture（不重复实现 schema，ADR-002 选 C）。
  *
  * 层 2 行为（动态发现）：expect.behavior 可观测（reply / close 任一非 null）的样本用
- * KurobridgeServer + test-fakes 回放（对齐 KuroAdapter-Pure FixtureConformanceTest 深度）：
+ * KurobridgeServer + test-fakes 回放（对齐 PureJE FixtureConformanceTest 深度）：
  * reply 帧与金样本 JSON 全等、close code/reason 精确一致，无回执 / 不关闭作反向断言；
- * 覆盖数下限 7 = Pure 现状地板。上游金样本或本仓实现漂移，此处立即红。
+ * 覆盖数下限 7 = PureJE 现状地板。上游金样本或本仓实现漂移，此处立即红。
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -152,10 +152,10 @@ describe("包内金样本契约（ADR-036 层 1：版本轴 / SUMS 双向 / vali
     });
 });
 
-// 行为层统一服务端配置（对齐 Pure SessionContext："srv-1"/"1.0.0"/token 鉴权/绑定快照）
+// 行为层统一服务端配置（对齐 PureJE SessionContext："srv-1"/"1.0.0"/token 鉴权/绑定快照）
 const CHANNELS = ["114514", "1919810"];
 const AUTH_TOKEN = "s3cret";
-/** command 请求桩的输出行（对齐 Pure 的 hooks.setCommandHandler 桩：command-roundtrip 期望回执） */
+/** command 请求桩的输出行（对齐 PureJE 的 hooks.setCommandHandler 桩：command-roundtrip 期望回执） */
 const COMMAND_OUTPUT = "There are 1 whitelisted player(s): Steve";
 const CHUNKED_COMMAND_OUTPUT = [
     "--- Help (1/2) ---",
@@ -304,7 +304,7 @@ async function replayFixture(rel: string): Promise<void> {
     }
 }
 
-describe("包内金样本行为回放（ADR-036 层 2：KurobridgeServer 对齐 Pure 深度）", () => {
+describe("包内金样本行为回放（ADR-036 层 2：KurobridgeServer 对齐 PureJE 深度）", () => {
     it("动态发现：expect.behavior 可观测样本 ≥ 10（v1.0 地板，防覆盖静默缩水）", () => {
         expect(
             observableRel.length,

@@ -7,8 +7,8 @@
 
 | 目录 | 服务端 | 技术栈 | 状态 |
 | --- | --- | --- | --- |
-| `lse/` | LeviLamina（LSE） | QuickJS 壳（TS→JS）+ Node shim 宿主业务核心 | ✅ 已实现；真机联调待做（R2′「WS 回环薄壳」，ADR-037） |
-| `endstone/` | Endstone | **C++ 薄壳** + 内嵌 Node | 🟡 portable 层 ctest 全绿；clang-cl dll 已构建；真机联调待做（[feasibility](endstone/docs/feasibility.md)） |
+| `lse/` | LeviLamina（LSE） | QuickJS 壳（TS→JS）+ Node shim 宿主业务核心 | 已实现；真机联调待做（R2′「WS 回环薄壳」，ADR-037） |
+| `endstone/` | Endstone | **C++ 薄壳** + 内嵌 Node | portable 层 ctest 通过；clang-cl dll 已构建；真机联调待做（[feasibility](endstone/docs/feasibility.md)） |
 
 ## 设计原则
 

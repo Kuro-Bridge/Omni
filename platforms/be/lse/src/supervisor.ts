@@ -47,7 +47,7 @@ export interface AttemptHandle {
     readonly done: Promise<void>;
 }
 
-export type SupervisorState = "idle" | "attempting" | "up" | "down-given-up";
+type SupervisorState = "idle" | "attempting" | "up" | "down-given-up";
 
 const BACKOFF_MS: readonly number[] = [1_000, 5_000, 15_000];
 const FAILURE_WINDOW_MS = 600_000;

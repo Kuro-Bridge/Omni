@@ -9,7 +9,7 @@
 |---|---|---|
 | `gates/check-docs-scope.ts` | `pnpm check:docs` | 旧 npm scope 口径门禁（ADR-030） |
 | `gates/check-docs-links.ts` | `pnpm check:docs` | 全仓 `*.md` 相对链接死链门禁 |
-| `gates/check-versions.ts` | `pnpm check:versions` | 版本对齐：bridge 九点（含 LSE）+ 协议两份（锚 = 已安装 npm 包清单 version，ADR-034/035） |
+| `gates/check-versions.ts` | `pnpm check:versions` | 版本对齐：bridge 十点（含 LSE / Endstone）+ 协议两份（锚 = 已安装 npm 包清单 version，ADR-034/035） |
 | `gates/check-runtime-versions.ts` | `pnpm check:runtime` | 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types 主版本 / 全部 setup-node 工作流 / embed.ts 不写字面量，ADR-044） |
 | `gates/lib/repo-walk.ts` | ——（被两个 docs 门禁共用） | 遍历/跳过语义单一权威 |
 
@@ -47,5 +47,4 @@
 
 - `paper.cmd` / `paper.ps1`：沙盒 Paper 单一入口，子命令 `start | stop | cmd | qr`
   （启停走 `.sh`，cmd / qr 走 `.ps1`；`.cmd` 只是绕过 PowerShell 执行策略的跳板）。
-- `fake-player.ts`：离线模式假人（MC 1.21.4 最小协议客户端，零依赖；真机验收测试资产，
-  原 sandbox/ 散件 2026-09-20 入库，用法见脚本头注）。
+- `fake-player.ts`：离线模式假人（MC 1.21.4 最小协议客户端，零依赖；真机验收测试资产，用法见脚本头注）。

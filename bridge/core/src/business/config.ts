@@ -209,7 +209,7 @@ export function parseConfig(raw: unknown): KurobridgeConfig {
  * 默认配置（无绑定、无管理员——平台消息不进游戏，直到服主写入绑定；
  * **不含 ws 段**：生成的默认配置维持动态端口现状，external 形态由服主显式添加）。
  * token 缺省 ""（内存降级路径用）；首启落盘场景由调用方生成随机值传入（ADR-040，
- * 全形态开箱即鉴权，对齐 Pure 线）。
+ * 全形态开箱即鉴权，对齐 PureJE）。
  */
 export function defaultConfig(token = ""): KurobridgeConfig {
     return { channels: [], token, admins: [], runtime: { autoRestart: true } };

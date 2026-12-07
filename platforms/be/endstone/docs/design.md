@@ -30,7 +30,7 @@ endstone 面（src/ 根，依赖 endstone 头，clang-cl 构建 dll）
     │                + Message 取文本、日志行级别分流（共享工具）
     ↓ NodeIpcListener 回调缝 / NodeIpc::sendEvent 出帧
 portable 层（src/core/，零 endstone 依赖、纯 std C++20，本机可构建测试）
-    json（R4 最小 JSON）· ipc_frame（协议 0.4.0 zod 硬编码副本）· process_factory（Win32 拉起，
+    json（R4 最小 JSON）· ipc_frame（协议 zod 硬编码副本）· process_factory（Win32 拉起，
     R6 句柄精确继承）· node_ipc（JSON-lines 通道 + ready/请求-响应 + PID 文件 + 双关机路径）·
     node_supervisor（看护状态机：退避/600s 窗累计 3 次放弃/autoRestart）· node_runtime（路径
     解析 + 通道工厂 + 看护器组装）

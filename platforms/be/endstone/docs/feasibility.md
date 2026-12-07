@@ -47,14 +47,14 @@
 
 | 组件 | 状态 | 证据 |
 |---|---|---|
-| CMake | ✅ 4.3.2（≥3.29 满足） | `cmake --version`（WinGet WinLibs mingw64 套件） |
-| Ninja | ✅ 1.13.2（默认生成器） | `ninja --version` |
-| clang / g++ | ⚠️ llvm-mingw 22.1.8，target `x86_64-w64-windows-gnu`（**MinGW ABI**） | `g++ --version` |
-| MSVC（cl.exe） | ❌ 完全缺失 | `which cl` 无；VS 目录树搜 cl.exe/vcvars64.bat 为空 |
-| VS 实例 | ❌ 无（choco 显示曾装 VS 2026 Build Tools 118.6.2，实体已卸：`Packages/_Instances` 零文件、vswhere 不存在、注册表无卸载项） | 侦察报告证据链 |
-| Windows SDK | ❌ 无 | `C:\Program Files (x86)\Windows Kits` 不存在 |
-| 网络 | ✅ 直连（无代理），github.com 连通 | `gh api` 成功 |
-| **冒烟复验（主对话）** | ✅ C++20 + `<windows.h>` + Ninja + ctest 全绿 | temp 工程 configure/build/test 实录（clang 22.1.8 编译、ctest 1/1 passed） |
+| CMake | 满足（4.3.2，≥3.29） | `cmake --version`（WinGet WinLibs mingw64 套件） |
+| Ninja | 满足（1.13.2，默认生成器） | `ninja --version` |
+| clang / g++ | 警告：llvm-mingw 22.1.8，target `x86_64-w64-windows-gnu`（**MinGW ABI**） | `g++ --version` |
+| MSVC（cl.exe） | 缺失 | `which cl` 无；VS 目录树搜 cl.exe/vcvars64.bat 为空 |
+| VS 实例 | 缺失（choco 显示曾装 VS 2026 Build Tools 118.6.2，实体已卸：`Packages/_Instances` 零文件、vswhere 不存在、注册表无卸载项） | 侦察报告证据链 |
+| Windows SDK | 缺失 | `C:\Program Files (x86)\Windows Kits` 不存在 |
+| 网络 | 连通（无代理），github.com 可达 | `gh api` 成功 |
+| **冒烟复验（主对话）** | 通过（C++20 + `<windows.h>` + Ninja + ctest 全绿） | temp 工程 configure/build/test 实录（clang 22.1.8 编译、ctest 1/1 passed） |
 
 结论：**portable 层今天即可构建+测试（已实证）；dll 链接必须等 clang-cl**。llvm-mingw 可作为 portable 层的日常验证工具链（头文件与 Win32 API 与 MSVC 编译兼容，纯 std C++ 代码 ABI 无涉），但不产出可部署 dll。
 

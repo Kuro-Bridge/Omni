@@ -41,13 +41,13 @@ jobs:
     name: tag 与版本对齐
     runs-on: ubuntu-latest
     steps:
-      - name: 检出本仓（到 KuroAdapter/ 子目录）
+      - name: 检出本仓（到 Omni/ 子目录）
         uses: actions/checkout@v7
         with:
-          path: KuroAdapter
+          path: Omni
 
       - name: 校验 tag 与 package.json version
-        working-directory: KuroAdapter
+        working-directory: Omni
         run: |
           version=$(node -p "require('./package.json').version")
           if [ "v$version" != "$TAG" ]; then
@@ -62,12 +62,12 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: KuroAdapter
+        working-directory: Omni
     steps:
-      - name: 检出本仓（到 KuroAdapter/ 子目录）
+      - name: 检出本仓（到 Omni/ 子目录）
         uses: actions/checkout@v7
         with:
-          path: KuroAdapter
+          path: Omni
 
       - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
         uses: pnpm/action-setup@v6
@@ -77,9 +77,9 @@ jobs:
       - name: 安装 Node（版本读 .nvmrc）
         uses: actions/setup-node@v7
         with:
-          node-version-file: KuroAdapter/.nvmrc
+          node-version-file: Omni/.nvmrc
           cache: pnpm
-          cache-dependency-path: KuroAdapter/pnpm-lock.yaml
+          cache-dependency-path: Omni/pnpm-lock.yaml
 
       # gradle toolchain 要 JDK 25：与 java CI job 同一套 mise 供给（mise.toml 一份 SSOT），
       # 只装 mise 本体，工具由 mise x 按需安装后带环境执行。
@@ -106,7 +106,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jar
-          path: KuroAdapter/dist-release/*.jar
+          path: Omni/dist-release/*.jar
           if-no-files-found: error
 
   lse:
@@ -115,12 +115,12 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: KuroAdapter
+        working-directory: Omni
     steps:
-      - name: 检出本仓（到 KuroAdapter/ 子目录）
+      - name: 检出本仓（到 Omni/ 子目录）
         uses: actions/checkout@v7
         with:
-          path: KuroAdapter
+          path: Omni
 
       - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
         uses: pnpm/action-setup@v6
@@ -130,9 +130,9 @@ jobs:
       - name: 安装 Node（版本读 .nvmrc）
         uses: actions/setup-node@v7
         with:
-          node-version-file: KuroAdapter/.nvmrc
+          node-version-file: Omni/.nvmrc
           cache: pnpm
-          cache-dependency-path: KuroAdapter/pnpm-lock.yaml
+          cache-dependency-path: Omni/pnpm-lock.yaml
 
       - name: 安装依赖（frozen lockfile）
         run: pnpm install --frozen-lockfile
@@ -147,7 +147,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: lse
-          path: KuroAdapter/dist-release/*.zip
+          path: Omni/dist-release/*.zip
           if-no-files-found: error
 
   publish:

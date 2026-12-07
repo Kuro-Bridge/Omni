@@ -1,6 +1,6 @@
 /**
  * napuketto CLI spawner（MVP-4，ADR-029；ADR-041 起内联注入托管）：以子进程拉起 @napuketto/cli。
- * KuroAdapter 不重造 supervisor/QR/凭据，只做拉起、stdio 捕获→logger、生命周期接线。
+ * Omni 不重造 supervisor/QR/凭据，只做拉起、stdio 捕获→logger、生命周期接线。
  *
  * 进程树（ADR-022 换真身）：Java → node（本进程）→ napuketto CLI（supervisor）→
  * boot → self-host（最深四层）。
@@ -17,7 +17,7 @@
  * - 意外退出 onUnexpectedExit：bootstrap 收到后 node exit(1)，交 Java 看护器退避重启
  *   （凭据在腾讯原生层，重启后 quick-login 自动恢复）；fix4 P0-B：上游配置校验失败
  *   专用退出码 78 → 本进程以配置未就绪语义退出（exit 2），看护器不重启；
- * - 强杀 node：CLI 树预期随 Node 26 Job Object 级联死亡（DEBT-2 发现，沙盒复验）。
+ * - 强杀 node：CLI 树预期随 Node Job Object 级联死亡（DEBT-2 发现，沙盒复验）。
  *
  * 全部副作用可注入（spawnFn / killTree / platform / cliExists / cliVersion / stopSentinel），
  * vitest 不发真进程。
@@ -88,7 +88,7 @@ export interface DecideNapukettoLaunchInput {
  * napuketto 0.15.10 起 self-host 同时支持 Windows（QQNT.dll stub）与 Linux（libnapuketto_stub.so）。
  * :core 的 EmbeddedRuntime 已与平台无关地展开 napuketto.zip。
  */
-export function isNapukettoRuntimeSupported(platform: NodeJS.Platform): boolean {
+function isNapukettoRuntimeSupported(platform: NodeJS.Platform): boolean {
     return platform === "win32" || platform === "linux";
 }
 

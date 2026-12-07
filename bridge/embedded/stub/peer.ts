@@ -17,7 +17,7 @@
  * env 钩子（无人值守沙盒验收）：
  * - KUROBRIDGE_STUB_PROTOCOL_VERSION  覆盖 hello.protocolVersion（验协商拒绝 / 0.2.0 兼容连入）
  * - KUROBRIDGE_STUB_TOKEN             hello 携带 token
- * - KUROBRIDGE_STUB_CLIENT            hello 携带 client 自报身份（如 napukettoqq/1.0）
+ * - KUROBRIDGE_STUB_CLIENT            hello 携带 client 自报身份（如 napuketto/1.0）
  * - KUROBRIDGE_STUB_WS_URL            覆盖连接地址（缺省 ws://127.0.0.1:<argv[2]>）——独立进程
  *                                  模拟 external 对端连入（设此变量时 argv 端口可省略）
  * - KUROBRIDGE_STUB_ADMIN_SOURCE      command 的 source 覆盖，格式 channel:userId
@@ -32,7 +32,7 @@
  * - unknown <event|request>
  *
  * 用法：node peer.ts <wsPort>（或设 KUROBRIDGE_STUB_WS_URL 后省略端口）
- * 零依赖：Node 26 内置全局 WebSocket（Undici）。
+ * 零依赖：Node 内置全局 WebSocket（Undici）。
  */
 
 import { createInterface } from "node:readline";
