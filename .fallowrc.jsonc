@@ -5,7 +5,8 @@
     "entry": [
         // 开发与沙盒验收用独立脚本入口（由外部 node 进程直接拉起，无静态 import）
         "bridge/embedded/stub/peer.ts",
-        "tooling/paper/fake-player.ts"
+        "tooling/paper/fake-player.ts",
+        "tooling/paper/paper.ts"
     ],
     "ignorePatterns": [
         // 第三方 vendored 类型声明原样副本（见 platforms/be/lse/vendor/lse-types/README.md）
@@ -21,5 +22,9 @@
         // bridge/embedded/package.json 的 @napuketto/cli 由 tooling/packaging/embed.ts
         // 读取其精确版本并在打包期安装打入 napuketto.zip，运行期由子进程执行，源码不 import
         "@napuketto/cli"
+    ],
+    "ignoreBinaries": [
+        // tooling/paper/paper.ts 经宿主系统工具链 mise 定位 JDK 25（非 npm 依赖）
+        "mise"
     ]
 }

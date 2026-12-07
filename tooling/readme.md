@@ -45,6 +45,5 @@
 
 ## paper/（沙盒运维，运行产物全 gitignore）
 
-- `paper.cmd` / `paper.ps1`：沙盒 Paper 单一入口，子命令 `start | stop | cmd | qr`
-  （启停走 `.sh`，cmd / qr 走 `.ps1`；`.cmd` 只是绕过 PowerShell 执行策略的跳板）。
+- `paper.ts` / `paper.cmd`：沙盒 Paper 单一入口（Node 24 原生 TS，跨平台零依赖），子命令 `start | stop | cmd | qr`；`paper.cmd` 仅作 Windows 快捷跳板。
 - `fake-player.ts`：离线模式假人（MC 1.21.4 最小协议客户端，零依赖；真机验收测试资产，用法见脚本头注）。
