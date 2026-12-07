@@ -254,8 +254,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       '@napuketto/cli':
-        specifier: 0.15.10
-        version: 0.15.10
+        specifier: 0.16.0
+        version: 0.16.0
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -374,9 +374,6 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
-
-  '@borewit/text-codec@0.2.2':
-    resolution: {integrity: sha512-DDaRehssg1aNrH4+2hnj1B7vnUGEjU6OIlyRdkMd0aUdIUvKXrJfXsy8LVtXAy7DRvYVluWbMspsRhz2lcW0mQ==}
 
   '@borewit/text-codec@0.2.3':
     resolution: {integrity: sha512-49CycTz1aAZmvFcwkeFyhud1HUmRIB5Tabf7ALV+VA4Iu85MTfz2cUwzPagMFAdVBvrWdkCxG67I30tUwwpKsw==}
@@ -626,29 +623,29 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@napuketto/adapter@0.27.8':
-    resolution: {integrity: sha512-Ra0X7KHauu1ax6coSOWuQlPe9E3ypOROdQBzkAE/Sv9TMQhiP4R2QXg2XhUhe+oJ1s+sTipVuYVLz/pOEid84Q==}
+  '@napuketto/adapter@0.28.0':
+    resolution: {integrity: sha512-DWgUMttdhvVNtQFRsLTGtpyxR+hkkk7qmj/x7DQoXu4jWbV1Mf18ort0G2iZDfVOT3rSPsRoO4nlTup9TZFOZg==}
     engines: {node: '>=24.11.0'}
 
-  '@napuketto/cli@0.15.10':
-    resolution: {integrity: sha512-iWz9ewPSVmm0ZHO4AjvbBKpNbqIOGAJIPc9pY2COcOxlV/SIt/hL0faZa2TJRtXGQWVh+Z8biAfzRM0xzhiTrw==}
+  '@napuketto/cli@0.16.0':
+    resolution: {integrity: sha512-Qf2Mpgg6ToZoL2ScII/Lydep9d0g9yL/1aJ35kdtY0ETLqhcrffIJmz5bfMSFE2Dd76mxtT43fURV3yYiqiAmw==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
-  '@napuketto/kernel@0.20.2':
-    resolution: {integrity: sha512-QF5tL1AtxyWPHklLYmhXiAufIskyiiyTzR8Z4eiRP/fU6ZUHS8DSFfNmWzZe5Xb6I32ltr6upRenAOWn42sIgA==}
+  '@napuketto/kernel@0.20.11':
+    resolution: {integrity: sha512-wldl2tsDUPjAgDL8N05CRq7xkzujettk0aSeCVT7gufzGw0lYors/EWDQafxmnrkOSv/un2n17PLJpuDlW9piw==}
     engines: {node: '>=24.11.0'}
 
-  '@napuketto/loader@0.20.1':
-    resolution: {integrity: sha512-y/xeObGwJqH+cHIHmPc6Mwjr4MMtFZE1RS1G07uvPWSRpjiwwQWAV8n+R2WuoRHzJnf08L1gjoteBxRMIigJmw==}
+  '@napuketto/loader@0.21.0':
+    resolution: {integrity: sha512-FzCtTDKAcpYO7LeacSO/PGducrGMVsURokBDM6Z+tMjAnbaMmrJrw0+Kebd5YTPmHhVG5cW8udM3GNzWf4fikw==}
     engines: {node: '>=24.11.0'}
 
-  '@napuketto/media@0.7.1':
-    resolution: {integrity: sha512-wCiCUntNCyJPGgYUzxDNMv3pI0n5PZwBI/6E7/shgZ+b92xPPo15+8OMu9XpSRRIFaKARzUgvZbsHmfSghdHnw==}
+  '@napuketto/media@0.7.2':
+    resolution: {integrity: sha512-00+S/T9Ii5wr1chFshK1Liv590uuzEaVO4NVeIKeMO3ArTx9JkR5PwDOl1AHRh9a/hoINalmlYQhbyhx1nmqAQ==}
     engines: {node: '>=24.11.0'}
 
-  '@napuketto/network@0.7.1':
-    resolution: {integrity: sha512-3/Ok3J09R2CqC5RoHMymCmBEB01kOe7cQ2wV3fvrepFaHUX34MuJzse/haXBt+uKICejI8iV6JMypg7nk9HbJA==}
+  '@napuketto/network@0.7.3':
+    resolution: {integrity: sha512-OUqN+EsAwu7gDSXO63AiimhrVc7FAar2oREcr6Bgafge5Nywb6QdvbuZOF0pHbrkaT51+i/ftKqfndy7/7rvYQ==}
     engines: {node: '>=24.11.0'}
 
   '@oxc-project/types@0.143.0':
@@ -1336,8 +1333,8 @@ packages:
   fast-string-width@3.0.2:
     resolution: {integrity: sha512-gX8LrtNEI5hq8DVUfRQMbr5lpaS4nMIWV+7XEbXk2b8kiQIizgnlr12B4dA3ZEx3308ze0O4Q1R+cHts8kyUJg==}
 
-  fast-wrap-ansi@0.2.2:
-    resolution: {integrity: sha512-7F2Fl+TjRSenLqlU3UjSH0iyqopqoZIu7eZVpEirP2g1GtWa2G/ecEmBdgz31+Mxr+ELclgg6sokpSFIQiZ02Q==}
+  fast-wrap-ansi@0.2.4:
+    resolution: {integrity: sha512-JOeD2reFcbgF7Qz7OXH6wZ+BQUGGJYvMBjYl6wGJHhAe2sLahOawXXMYdoV37pGZnjp/RY5d5XFijOgO20CWMw==}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -1624,8 +1621,8 @@ packages:
     resolution: {integrity: sha512-HzMy3Geq23nVALD/M2LliU+F+M+gVNsvkQWWqeBZ8HDiCgzo6YPJ/Omrmtq24EFrIsk0a3EkQGEd7bDOo+IhGA==}
     engines: {node: '>=18'}
 
-  process-warning@5.1.0:
-    resolution: {integrity: sha512-jQSaVHsPgtyw60e1rQ/A+/ArPEj/S8pS/vFnyGa/gYFXrKk/6RuDkoqVDQ5NI5MmS01698ltlAk0NoDBNLujRw==}
+  process-warning@5.1.1:
+    resolution: {integrity: sha512-oCkNVj4OKnKEcocVBcDfiIugN1/cE6rgfT3nCtzeqZPA8+rIxMaQ0xXzIkGP8Gj2qUaP1UR7uhJ1VD8lUCpzCg==}
 
   quansync@1.0.0:
     resolution: {integrity: sha512-5xZacEEufv3HSTPQuchrvV6soaiACMFnq1H8wkVioctoH3TRha9Sz66lOxRwPK/qZj7HPiSveih9yAyh98gvqA==}
@@ -1729,8 +1726,8 @@ packages:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
 
-  thread-stream@4.2.0:
-    resolution: {integrity: sha512-e2zZ96wSChazBsbENf/Pcm/4swHt2cEKQ92rhUjkL9GCKiTDJIaTBenjE/m9DXi0QBmTMDkFDdOomUy20A1tDQ==}
+  thread-stream@4.2.1:
+    resolution: {integrity: sha512-Stg6edJXC/6/xqGwSXwFokrUhChJ18amEjpKH89WrQQ0oVFDF+pUUcTpiwWhFUrE89Vf16FBOlwhaw+lescxMQ==}
     engines: {node: '>=20'}
 
   tinybench@2.9.0:
@@ -1747,10 +1744,6 @@ packages:
   tinyrainbow@3.1.1:
     resolution: {integrity: sha512-yau8yJdTt989Mm0Bd/236QnzEiPf2xLLTqUZRUJOo/3CB078LSwzei343DgtJVmfJKJE3TMINY1u42SQsP6mXw==}
     engines: {node: '>=14.0.0'}
-
-  token-types@6.1.2:
-    resolution: {integrity: sha512-dRXchy+C0IgK8WPC6xvCHFRIWYUbqqdEIKPaKo/AcTUNzwLTK6AH7RjdLWsEZcAN/TBdtfUw3PYEgPr5VPr6ww==}
-    engines: {node: '>=14.16'}
 
   token-types@6.2.0:
     resolution: {integrity: sha512-s9euYHM//T3loJtbNUYdbAzsMlvKBeRS+XCLFy+UGosMQH19Hwjap5k19i4PPAEJJBsVIpMpVTxl4fIqCuNfUg==}
@@ -1938,12 +1931,15 @@ packages:
 
   yuku-ast@0.8.4:
     resolution: {integrity: sha512-s7EWfWIQkaGmsGnyr/BU0jli9YTN5TvrKIsSmALyRD9elumDQInuhv0BrVObENKVCxr9W3Ikmnx5u02KvfuUmw==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-codegen@0.8.4:
     resolution: {integrity: sha512-1Rw+NYcmB1xkHAWlsIpbwIv/Fr50idtEbLf7OjDA+90dny6PM4Krz7Fs0TT+w2PBdjaldZpN4ye5wR4Dhlm8vA==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-parser@0.8.4:
     resolution: {integrity: sha512-sw41wouvT5rUmLIp87hmvm5vtF+MRSI3x6yjq6xqpYmtkQj+Ht6N7xRQ8lMhLv8N7JAzughGj0Rfi0jQRSu9HQ==}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
@@ -2000,21 +1996,19 @@ snapshots:
   '@biomejs/cli-win32-x64@2.5.14':
     optional: true
 
-  '@borewit/text-codec@0.2.2': {}
-
   '@borewit/text-codec@0.2.3': {}
 
   '@clack/core@1.6.0':
     dependencies:
       fast-string-width: 3.0.2
-      fast-wrap-ansi: 0.2.2
+      fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
   '@clack/prompts@1.9.0':
     dependencies:
       '@clack/core': 1.6.0
       fast-string-width: 3.0.2
-      fast-wrap-ansi: 0.2.2
+      fast-wrap-ansi: 0.2.4
       sisteransi: 2.0.1
 
   '@emnapi/core@2.0.0-beta.2':
@@ -2159,24 +2153,24 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@napuketto/adapter@0.27.8':
+  '@napuketto/adapter@0.28.0':
     dependencies:
-      '@napuketto/kernel': 0.20.2
-      '@napuketto/media': 0.7.1
-      '@napuketto/network': 0.7.1
+      '@napuketto/kernel': 0.20.11
+      '@napuketto/media': 0.7.2
+      '@napuketto/network': 0.7.3
       zod: 4.6.7
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  '@napuketto/cli@0.15.10':
+  '@napuketto/cli@0.16.0':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@napuketto/adapter': 0.27.8
-      '@napuketto/kernel': 0.20.2
-      '@napuketto/loader': 0.20.1
-      '@napuketto/network': 0.7.1
+      '@napuketto/adapter': 0.28.0
+      '@napuketto/kernel': 0.20.11
+      '@napuketto/loader': 0.21.0
+      '@napuketto/network': 0.7.3
       commander: 15.1.0
       uqr: 0.1.3
     transitivePeerDependencies:
@@ -2184,16 +2178,16 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@napuketto/kernel@0.20.2':
+  '@napuketto/kernel@0.20.11':
     dependencies:
       pino: 10.4.0
       smol-toml: 1.9.1
 
-  '@napuketto/loader@0.20.1':
+  '@napuketto/loader@0.21.0':
     dependencies:
       zod: 4.6.7
 
-  '@napuketto/media@0.7.1':
+  '@napuketto/media@0.7.2':
     dependencies:
       execa: 10.2.1
       file-type: 22.3.0
@@ -2202,7 +2196,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@napuketto/network@0.7.1':
+  '@napuketto/network@0.7.3':
     dependencies:
       '@hono/node-server': 2.1.11(hono@4.13.23)
       hono: 4.13.23
@@ -2676,7 +2670,7 @@ snapshots:
     dependencies:
       fast-string-truncated-width: 3.0.3
 
-  fast-wrap-ansi@0.2.2:
+  fast-wrap-ansi@0.2.4:
     dependencies:
       fast-string-width: 3.0.2
 
@@ -2692,7 +2686,7 @@ snapshots:
     dependencies:
       '@tokenizer/inflate': 0.6.1
       strtok3: 10.8.0
-      token-types: 6.1.2
+      token-types: 6.2.0
       uint8array-extras: 1.6.0
     transitivePeerDependencies:
       - supports-color
@@ -2890,12 +2884,12 @@ snapshots:
       on-exit-leak-free: 2.1.2
       pino-abstract-transport: 3.0.0
       pino-std-serializers: 7.1.0
-      process-warning: 5.1.0
+      process-warning: 5.1.1
       quick-format-unescaped: 4.0.4
       real-require: 1.0.0
       safe-stable-stringify: 2.5.0
       sonic-boom: 4.2.1
-      thread-stream: 4.2.0
+      thread-stream: 4.2.1
 
   postcss@8.5.34:
     dependencies:
@@ -2907,7 +2901,7 @@ snapshots:
     dependencies:
       parse-ms: 4.0.0
 
-  process-warning@5.1.0: {}
+  process-warning@5.1.1: {}
 
   quansync@1.0.0: {}
 
@@ -3017,7 +3011,7 @@ snapshots:
     dependencies:
       has-flag: 4.0.0
 
-  thread-stream@4.2.0:
+  thread-stream@4.2.1:
     dependencies:
       real-require: 1.0.0
 
@@ -3031,12 +3025,6 @@ snapshots:
       picomatch: 4.0.5
 
   tinyrainbow@3.1.1: {}
-
-  token-types@6.1.2:
-    dependencies:
-      '@borewit/text-codec': 0.2.2
-      '@tokenizer/token': 0.3.0
-      ieee754: 1.2.1
 
   token-types@6.2.0:
     dependencies:
