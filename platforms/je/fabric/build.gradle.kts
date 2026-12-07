@@ -26,8 +26,8 @@ dependencies {
     // 1.21.4 单版本基线（docs/design.md §1；多 MC 版本矩阵延后，接管点在册）
     minecraft("com.mojang:minecraft:1.21.4")
     mappings("net.fabricmc:yarn:1.21.4+build.8:v2")
-    modImplementation("net.fabricmc:fabric-loader:0.19.5")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:0.119.4+1.21.4")
+    modImplementation("net.fabricmc:fabric-loader:0.20.1")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:0.141.6+")
 
     testImplementation(platform(libs.junit.bom))
     testImplementation("org.junit.jupiter:junit-jupiter")
