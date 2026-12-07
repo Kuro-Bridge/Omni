@@ -74,7 +74,7 @@ jobs:
       # 未装的工具先装再带环境执行——对「仓检出到子目录」的布局最不依赖 action 内部行为。
       # （mise 配置发现：cwd 起逐级向上；mise x 语义：缺工具先安装再执行）
       - name: 安装 mise（不预装工具）
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           install: false
 
@@ -155,7 +155,7 @@ jobs:
       # 缓存下载物：node dist 归档 + napuketto 依赖树都在 .cache/node-dist。键含目标与两份
       # 版本 SSOT（内嵌 Node 版本 / napuketto CLI 版本），任一动即失效——不缓存过期二进制。
       - name: 缓存 node dist 与 napuketto 依赖树
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: Omni/.cache/node-dist
           key: node-dist-${{ matrix.target }}-${{ hashFiles('Omni/tooling/runtime-manifest.json', 'Omni/bridge/embedded/package.json') }}

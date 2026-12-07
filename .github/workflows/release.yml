@@ -84,7 +84,7 @@ jobs:
       # gradle toolchain 要 JDK 25：与 java CI job 同一套 mise 供给（mise.toml 一份 SSOT），
       # 只装 mise 本体，工具由 mise x 按需安装后带环境执行。
       - name: 安装 mise（不预装工具）
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v5
         with:
           install: false
 
@@ -103,7 +103,7 @@ jobs:
         run: pnpm release:pack -- --only jar
 
       - name: 上传 JAR 产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jar
           path: Omni/dist-release/*.jar
@@ -144,7 +144,7 @@ jobs:
         run: pnpm release:pack -- --only lse
 
       - name: 上传 LSE 产物
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lse
           path: Omni/dist-release/*.zip
@@ -156,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 取回两个分片的产物
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist-release
           merge-multiple: true
