@@ -4,7 +4,7 @@
 # paper 侧显式重声明 Jackson 的原因见 paper/build.gradle.kts 依赖注释（:core implementation 不传递）。
 
 [versions]
-jackson = "2.18.0"
+jackson = "2.23.0"
 junit = "6.1.3"
 
 [libraries]
