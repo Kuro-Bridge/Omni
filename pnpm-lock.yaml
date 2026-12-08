@@ -254,8 +254,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       '@napuketto/cli':
-        specifier: 0.16.0
-        version: 0.16.0
+        specifier: 0.16.1
+        version: 0.16.1
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -610,12 +610,12 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
-  '@napuketto/adapter@0.28.0':
-    resolution: {integrity: sha512-DWgUMttdhvVNtQFRsLTGtpyxR+hkkk7qmj/x7DQoXu4jWbV1Mf18ort0G2iZDfVOT3rSPsRoO4nlTup9TZFOZg==}
+  '@napuketto/adapter@0.28.1':
+    resolution: {integrity: sha512-xVDdtiUFTC0x2cSv1G1E6HPSnwvT0XCvTXX8SbnJarnkCGYcoByFBZP6XkxWbOJtjM/2GAErVLstDtDG6cE7bg==}
     engines: {node: '>=24.11.0'}
 
-  '@napuketto/cli@0.16.0':
-    resolution: {integrity: sha512-Qf2Mpgg6ToZoL2ScII/Lydep9d0g9yL/1aJ35kdtY0ETLqhcrffIJmz5bfMSFE2Dd76mxtT43fURV3yYiqiAmw==}
+  '@napuketto/cli@0.16.1':
+    resolution: {integrity: sha512-z0ho+dGNlJ2w2ObAFuu+NYtellJiqJNiALVMzAsUff19KjkvN4FeUbk9Y5Ep1+ZlO2VoEOcW0mwAeohe0/Z0Bg==}
     engines: {node: '>=24.11.0'}
     hasBin: true
 
@@ -2035,7 +2035,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@napuketto/adapter@0.28.0':
+  '@napuketto/adapter@0.28.1':
     dependencies:
       '@napuketto/kernel': 0.20.11
       '@napuketto/media': 0.7.2
@@ -2046,10 +2046,10 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@napuketto/cli@0.16.0':
+  '@napuketto/cli@0.16.1':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@napuketto/adapter': 0.28.0
+      '@napuketto/adapter': 0.28.1
       '@napuketto/kernel': 0.20.11
       '@napuketto/loader': 0.21.0
       '@napuketto/network': 0.7.3
