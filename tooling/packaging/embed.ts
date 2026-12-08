@@ -958,7 +958,7 @@ function readCentralDirectory(zip: Buffer): ZipEntry[] {
 
 /**
  * 嵌入目标清单（SSOT）：单一共享 staging 目录 `.cache/embedded-stage/`——Paper / Fabric Gradle
- * processResources、Endstone release 与 smoke 脚本统一只读消费，不再向源码树双写。
+ * Paper / Fabric Gradle processResources 与 smoke 脚本统一只读消费，不再向源码树双写。
  */
 export function defaultEmbedTargets(repoRoot: string): string[] {
     return [defaultEmbedStageDir(repoRoot)];

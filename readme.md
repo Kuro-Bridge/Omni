@@ -9,7 +9,7 @@
 </p>
 </div>
 
-**KuroBridge Omni** 是 KuroBridge 的全量线服务端实现，以各 MC 平台薄壳看护内嵌 Node.js 子进程运行 `bridge/core` 与 `kurobridge-ws` 服务端，协议契约单向消费自 [Protocol](https://github.com/Kuro-Bridge/Protocol)（`@kuro-bridge/protocol`）。
+**KuroBridge Omni** 是面向面板服 / 单 JAR 部署场景的 KuroBridge 全量线 Java 服务端实现，以轻薄的 Java 插件/模组看护内嵌 Node.js 子进程运行 `bridge/core` 与 `kurobridge-ws` 服务端，同时支持内嵌 `napuketto` 与外接独立 [Adapter-Koishi](https://github.com/Kuro-Bridge/Adapter-Koishi)，协议契约单向消费自 [Protocol](https://github.com/Kuro-Bridge/Protocol)（`@kuro-bridge/protocol`）。
 
 ## 运行形态
 
@@ -20,34 +20,32 @@
 
 ## 平台支持
 
-| 家族 | 平台 | 状态 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **JE** | **Paper** | 可用 | 主形态，`1.12.2 ~ 26.3` universal 单 JAR（自含 Node 运行时） |
-| **JE** | **Fabric** | 首版 | 1.21.4 Mod 薄壳，支持四事件、status 与命令 |
-| **JE** | **NeoForge / Velocity** | 骨架 | 仅 Gradle 模块占位 |
-| **BE** | **LeviLamina / LSE** | 待真机 | TS 薄壳（WS 回环），修改配置需重启 |
-| **BE** | **Endstone** | 待真机 | C++ 薄壳，portable 层与 `clang-cl` DLL 已构建 |
+| 服务端 | 状态 | 说明 |
+| :--- | :--- | :--- |
+| **Paper（及 Bukkit 系分支）** | 可用 | 主形态，`1.12.2 ~ 26.3` 通用单 JAR（Paper / Purpur / Leaves / Spigot），按宿主平台分包（`linux-x64` / `linux-arm64` / `win-x64`） |
+| **Fabric** | 首版 | 1.21.4 Mod 薄壳，支持四事件、status 与命令，同按宿主平台分包 |
 
 ## 快速开始
 
-- **运行环境**：Node.js（见 `tooling/runtime-manifest.json`）、pnpm、JDK 25（Java 字节码 target 8；Paper 产物自带运行时，服主无需装 Node）
+- **运行环境**：Node.js（见 `tooling/runtime-manifest.json`）、pnpm、JDK 25（Java 字节码 target 8；产物自带对应平台 Node 运行时，面板服服主无需装 Node）
 - **开发与构建**：
 
 ```bash
 pnpm install
-pnpm build:jar    # TS 构建 → 嵌入运行时 → Paper shadowJar + Fabric remapJar
-pnpm check        # 构建前置 + Biome + tsc + LSE 类型检查 + 文档/版本/运行时/fallow 门禁
-pnpm test         # Vitest 测试套件
+KUROBRIDGE_EMBED_TARGETS=linux-x64 pnpm build:jar   # 单平台 Lean JAR（推荐面板服分发，约 50 MB）
+pnpm build:jar                                      # 全平台合体 JAR（本地调试）
+pnpm check                                          # 构建前置 + Biome + tsc + 文档/版本/运行时/fallow 门禁
+pnpm test                                           # Vitest 测试套件
 ```
 
-构建后将 `platforms/je/paper/build/libs/kurobridge-<version>.jar` 放入 Paper 的 `plugins/` 目录（或从 [Releases](https://github.com/Kuro-Bridge/Omni/releases) 下载）。首次启动会生成 `plugins/kurobridge/config.jsonc` 并写入随机 `token`，填入 `channels` 即可连接对端（完整配置见[配置参考](./docs/reference/config.md)）。
+从 [Releases](https://github.com/Kuro-Bridge/Omni/releases) 下载对应运行环境的单 JAR（例如 `kurobridge-<version>-linux-x64.jar`），或将本地构建的 `minecraft/paper/build/libs/kurobridge-<version>.jar` 放入 Paper 的 `plugins/` 目录（Fabric 放入 `mods/`）。首次启动会生成 `plugins/kurobridge/config.jsonc` 并写入随机 `token`，填入 `channels` 即可连接对端（完整配置见[配置参考](./docs/reference/config.md)）。
 
 ## 文档
 
 完整文档路由见 [文档索引](./docs/README.md)：
 
 - **架构与运行**：[架构总览](./docs/architecture/overview.md) · [运行时与生命周期](./docs/architecture/runtime.md) · [项目现状](./docs/status.md) · [决策台账](./docs/decisions.md)
-- **模块拆解**：[bridge/core](./docs/modules/bridge-core.md) · [bridge/embedded](./docs/modules/bridge-embedded.md) · [JE 平台](./docs/modules/je.md) · [LSE](./docs/modules/be-lse.md) · [Endstone](./docs/modules/be-endstone.md)
+- **模块拆解**：[bridge/core](./docs/modules/bridge-core.md) · [bridge/embedded](./docs/modules/bridge-embedded.md) · [Java 服务端薄壳](./docs/modules/je.md)
 - **参考与指南**：[配置参考](./docs/reference/config.md) · [协议参考](./docs/reference/protocol.md) · [开发指南](./docs/guides/development.md) · [构建与发布](./docs/guides/build.md) · [工程指南](./AGENTS.md)
 
 ## English

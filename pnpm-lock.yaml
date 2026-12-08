@@ -270,31 +270,6 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
-  platforms/be/lse:
-    dependencies:
-      '@kuro-bridge/bridge-core':
-        specifier: workspace:*
-        version: link:../../../bridge/core
-      '@kuro-bridge/protocol':
-        specifier: ^1.0.0
-        version: 1.0.0
-      ws:
-        specifier: ^8.23.1
-        version: 8.23.1
-    devDependencies:
-      '@types/node':
-        specifier: ^24.19.4
-        version: 24.19.4
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
-      esbuild:
-        specifier: ^0.28.2
-        version: 0.28.2
-      typescript:
-        specifier: ^7.0.2
-        version: 7.0.2
-
 packages:
 
   '@babel/helper-string-parser@7.29.7':

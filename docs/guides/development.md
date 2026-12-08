@@ -6,9 +6,8 @@
 | --- | --- | --- |
 | Node.js | 与 `tooling/runtime-manifest.json` 对齐 | ESM；`package.json` `engines.node` 由门禁对齐 |
 | pnpm | 11.6.0 | 版本由 `devEngines` 钉住 |
-| Java | 25 工具链，main 源集 `--release 8`（`:core`/`:paper`，ADR-038）；`:fabric` release 21 | 仅 `platforms/je`；日常用 `gradlew.bat` / `./gradlew` |
-| Gradle | wrapper（`platforms/je/gradle/wrapper`） | 不用全局 gradle |
-| CMake / Ninja | ≥ 3.29 / 任意 | 仅 `platforms/be/endstone` |
+| Java | 25 工具链，main 源集 `--release 8`（`:core`/`:paper`，ADR-038）；`:fabric` release 21 | 仅 `minecraft/`；日常用 `gradlew.bat` / `./gradlew` |
+| Gradle | wrapper（`minecraft/gradle/wrapper`） | 不用全局 gradle |
 | mise | 可选 | `mise install` 一次性装 node + java 25 |
 
 ```bash
@@ -21,45 +20,40 @@ pnpm test         # vitest
 
 | 命令 | 作用 |
 | --- | --- |
-| `pnpm check` | `pnpm -r build` → `biome check .` → 根 `tsc --noEmit` → LSE `tsc --noEmit` → docs 两门禁 → 版本对齐 → 内嵌 Node 版本七点 → fallow 死代码门禁 |
-| `pnpm test` | vitest（bridge/*、platforms/be/*、tooling/**） |
+| `pnpm check` | `pnpm -r build` → `biome check .` → 根 `tsc --noEmit` → docs 两门禁 → 版本对齐 → 内嵌 Node 版本对齐 → fallow 死代码门禁 |
+| `pnpm test` | vitest（`bridge/*`、`tooling/**`） |
 | `pnpm fix` | biome 自动修复 + 根 tsc |
-| `pnpm build` | `pnpm -r build`（core / embedded / lse） |
+| `pnpm build` | `pnpm -r build`（core / embedded） |
 | `pnpm build:je` | `gradlew build`（编译 + Spotless + JUnit） |
-| `pnpm build:endstone` | portable 层 configure + build + ctest |
-| `pnpm build:all` | TS 全量 + JE + Endstone |
-| `pnpm check:all` | `pnpm check` + `pnpm test` + 平台两侧（CI 四 job 本地合体；`embed` 冒烟矩阵需三平台 runner，本地用 `KUROBRIDGE_EMBED_TARGETS=<本平台> pnpm build:embed && pnpm smoke:handshake` 等价） |
+| `pnpm build:all` | TS 全量 + Java |
+| `pnpm check:all` | `pnpm check` + `pnpm test` + Java 回归（CI `ts` + `java` 本地合体；`embed` 冒烟矩阵在本地用 `KUROBRIDGE_EMBED_TARGETS=<本平台> pnpm build:embed && pnpm smoke:handshake` 等价） |
 | `pnpm build:jar` | TS 构建 → embed 打包 → paper shadowJar → fabric remapJar |
-| `pnpm build:embed` | 只跑嵌入式打包（三平台 node + napuketto → paper/fabric resources） |
+| `pnpm build:embed` | 只跑嵌入式打包（按目标平台 node + napuketto → `.cache/embedded-stage/`） |
 | `pnpm smoke:handshake` | 原生冒烟：宿主平台二进制 `--version` → IPC ready → WS 握手 → 优雅关停 |
 | `pnpm check:docs` | 文档口径 + 死链两道门禁 |
-| `pnpm check:versions` | bridge 十点 + 协议两份版本对齐 |
-| `pnpm check:runtime` | 内嵌 Node 版本七点对齐（manifest / mise / .nvmrc / engines / @types / 工作流 / embed.ts） |
+| `pnpm check:versions` | bridge 六点 + 协议两份版本对齐 |
+| `pnpm check:runtime` | 内嵌 Node 版本对齐（manifest / mise / .nvmrc / engines / @types / 工作流 / embed.ts） |
 | `pnpm check:fallow` | fallow 死代码与依赖卫生门禁（`.fallowrc.jsonc`） |
 
-pre-commit（lefthook）串行跑 `pnpm check` → `pnpm test`（`parallel: false`，避免 build 清空 `dist` 与 vitest 解析竞态）。CI 的 ts job 复跑同一命令链；java job 跑 `gradlew build`；endstone job 跑 `core` 三连；embed job 三平台矩阵各嵌本平台目标后跑 `smoke:handshake`。
+pre-commit（lefthook）串行跑 `pnpm check` → `pnpm test`（`parallel: false`，避免 build 清空 `dist` 与 vitest 解析竞态）。CI 的 ts job 复跑同一命令链；java job 跑 `minecraft/` 的 `gradlew build`；embed job 三平台矩阵各嵌本平台目标后跑 `smoke:handshake`。
 
 ## 版本对齐
 
-bridge 版本族（SSOT = 根 `package.json`）共十点，改版本必须同改（以 `check-versions` 门禁为准）：
+bridge 版本族（SSOT = 根 `package.json`）共六点，改版本必须同改（以 `check-versions` 门禁为准）：
 
 1. 根 `package.json` 的 `version`
 2. `bridge/embedded/package.json` 的 `version`
 3. `bridge/embedded/src/version.ts` 的 `BRIDGE_VERSION`
-4. `platforms/je/paper/src/main/resources/plugin.yml` 的 `version:`（ADR-038 起经典清单）
-5. `platforms/je/build.gradle.kts` 的根级 `version = "..."`
+4. `minecraft/paper/src/main/resources/plugin.yml` 的 `version:`（ADR-038 起经典清单）
+5. `minecraft/build.gradle.kts` 的根级 `version = "..."`
 6. 同文件 `subprojects` 的 `version = "..."`
-7. `platforms/be/lse/package.json` 的 `version`
-8. `platforms/be/lse/manifest.json` 的 `version`
-9. `platforms/be/lse/src/runtime/index.ts` 的 `BRIDGE_VERSION`
-10. `platforms/be/endstone/src/main.cpp` 的 `ENDSTONE_PLUGIN` version
 
 协议版本族共两份，锚点是**已安装 npm 包**的 version：
 
 1. `bridge/core/node_modules/@kuro-bridge/protocol/package.json` 的 `version`（实际安装版本）
-2. `platforms/je/core/.../KurobridgeVersions.java` 的 `PROTOCOL_VERSION`
+2. `minecraft/core/.../KurobridgeVersions.java` 的 `PROTOCOL_VERSION`
 
-### 内嵌 Node 版本（七点）
+### 内嵌 Node 版本
 
 SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（ADR-044 / ADR-047）。升级只改这一处，`pnpm check:runtime` 会逐条指出其余各点：
 
@@ -67,7 +61,7 @@ SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（ADR-044 / ADR-047）�
 2. `mise.toml` 的 `node`（精确版本，不接受主版本浮动）
 3. `.nvmrc`（CI 的 `node-version-file` 读数）
 4. 根 `package.json` 的 `engines.node`（`>=<version>`）
-5. 根 `@types/node` 与 `platforms/be/lse` 的 `@types/node` 主版本
+5. 根 `@types/node` 主版本
 6. `.github/workflows/*.yml` 中凡用 `setup-node` 的都必须读 `.nvmrc`（禁止硬编码 `node-version:`）
 7. `tooling/packaging/embed.ts` 必须经 `readRuntimeManifest` 取版本（不许回写字面量）
 
@@ -91,17 +85,11 @@ SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（ADR-044 / ADR-047）�
 - 回调在 IPC 读取线程触发，必须 `runTask` / `server.execute` 回主线程；回执要显式（失败也要回，避免 Node 等到超时）。
 - 日志级别统一走 `IpcLogLevels.parse`，不要在各处猜前缀。
 
-### C++（Endstone）
-
-- C++20；portable 层（`src/core/`）零 endstone 依赖。
-- Win32 细节只放 `.cpp`；头文件保持可移植。
-- 错误用返回值/异常显式上报，不静默吞。
-
 ## 测试
 
-- 单元测试与源码相邻：`src/**/*.test.ts`（vitest）、`:core/src/test/java`（JUnit）、`tests/`（ctest）。
+- 单元测试与源码相邻：`src/**/*.test.ts`（vitest）、`:core/src/test/java`（JUnit）。
 - `bridge/core` 测试使用 `ManualClock` / `ManualScheduler`，不真实等待。
-- 跨进程行为（stdio、看护、真实 node）放在 `:core` 集成测试或 endstone `test_node_ipc`；缺失 node 时相关用例自跳过。
+- 跨进程行为（stdio、看护、真实 node）放在 `:core` 集成测试；缺失 node 时相关用例自跳过。
 - 改协议消费面时跑 `golden.fixtures.test.ts`；它校验 npm 包内 fixtures 的契约、完整性与行为回放。
 - 平台薄壳的单测偏薄（paper 无单测、fabric 仅 TPS），涉及 Bukkit/Fabric API 的改动必须过沙盒/真机清单。
 
@@ -115,13 +103,11 @@ SSOT = `tooling/runtime-manifest.json` 的 `nodeVersion`（ADR-044 / ADR-047）�
 
 ### 新增协议帧
 
-唯一路径：Protocol 仓四件套同改 + 发版 → 本仓升 `@kuro-bridge/protocol` 依赖 → 按需改 `bridge/core`、Java codec、C++ `ipc_frame`。**不要在本仓新增手写帧类型**。改完跑 `pnpm check` 与金样本测试。
+唯一路径：Protocol 仓四件套同改 + 发版 → 本仓升 `@kuro-bridge/protocol` 依赖 → 按需改 `bridge/core` 与 Java codec。**不要在本仓新增手写帧类型**。改完跑 `pnpm check` 与金样本测试。
 
 ### 新增平台适配
 
-- 复用 `bridge/core`；平台薄壳只做事件/命令/进程/传输。
-- 传输接口见 `bridge/core/src/transport.ts`；可注入 `WsServer` / `IpcChannel` / `Logger`。
-- 同步 `bridge/core` 零改动（LSE 是范例：只新增传输实现与壳）。
+- 复用 `bridge/core` 与 `minecraft/:core`；平台薄壳只做事件/命令/权限映射。
 - 更新 [平台差异矩阵](../architecture/runtime.md#7-平台差异矩阵) 与 [现状](../status.md)。
 
 ### 新增外部对端
@@ -142,11 +128,10 @@ pnpm check
 pnpm test
 ```
 
-平台改动再加：
+Java 侧改动再加：
 
 ```bash
 pnpm build:je
-pnpm build:endstone
 ```
 
 全链路打包验证用 `pnpm build:jar`。发布/构建细节见 [构建与发布](build.md)。

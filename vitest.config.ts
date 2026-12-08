@@ -11,10 +11,6 @@ export default defineConfig({
         include: [
             "bridge/*/src/**/*.test.ts",
             "bridge/*/tests/**/*.test.ts",
-            // lse 侧测试纳入收集（护栏：
-            // 保证 platforms/be/*/src 与 tests 的测试不会被默认 include 静默忽略）
-            "platforms/be/*/src/**/*.test.ts",
-            "platforms/be/*/tests/**/*.test.ts",
             // 工具链脚本也纳入单测
             "tooling/**/*.test.ts",
         ],

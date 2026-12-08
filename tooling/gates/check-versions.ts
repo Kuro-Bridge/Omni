@@ -2,21 +2,17 @@
 // 版本对齐门禁（ADR-034 版本单点 + 机械对齐）。断言两族版本一致，任何一点不符列出 期望/实际
 // 并 exit 1。零依赖（由根 package.json 的 check 链挂载，本脚本不自挂）。
 //
-// 1) bridge 版本族（十点，期望值 = 根 package.json 的 version——发版只改这一处，
-//    其余九点漂移即红灯提醒同步）：
+// 1) bridge 版本族（六点，期望值 = 根 package.json 的 version——发版只改这一处，
+//    其余五点漂移即红灯提醒同步）：
 //    - package.json（根，期望来源）
 //    - bridge/embedded/package.json
 //    - bridge/embedded/src/version.ts 的 BRIDGE_VERSION（hello_ack 上报唯一来源）
-//    - platforms/je/paper/src/main/resources/plugin.yml 的 version:（ADR-038 起经典清单，
+//    - minecraft/paper/src/main/resources/plugin.yml 的 version:（ADR-038 起经典清单，
 //      paper-plugin.yml 为 1.19.4+ 专属格式已弃用）
-//    - platforms/je/build.gradle.kts 的全部 `version = "..."`（根级 + subprojects，须 ≥2 处逐一相符）
-//    - platforms/be/lse/package.json
-//    - platforms/be/lse/manifest.json
-//    - platforms/be/lse/src/runtime/index.ts 的 BRIDGE_VERSION
-//    - platforms/be/endstone/src/main.cpp 的 ENDSTONE_PLUGIN version
+//    - minecraft/build.gradle.kts 的全部 `version = "..."`（根级 + subprojects，须 ≥2 处逐一相符）
 // 2) 协议版本族（两份）：已安装 npm 包清单 version
 //    （bridge/core/node_modules/@kuro-bridge/protocol/package.json，期望来源）≡
-//    platforms/je/core/.../KurobridgeVersions.java 的 PROTOCOL_VERSION（Java 硬编码副本）。
+//    minecraft/core/.../KurobridgeVersions.java 的 PROTOCOL_VERSION（Java 硬编码副本）。
 //    等价性依据：Protocol 发布侧 scripts/assert-version.ts 机械断言
 //    「包 version ≡ src/meta.ts PROTOCOL_VERSION」，故 npm 清单 version
 //    即协议 SSOT（ADR-035 结论 3：锚点换源，先于镜像目录删除落库）。
@@ -53,7 +49,7 @@ function check(label: string, expected: string | undefined, actual: string | und
     }
 }
 
-// ---- bridge 版本族（十点） ----
+// ---- bridge 版本族（六点） ----
 
 const expectedBridge = jsonVersion("package.json");
 if (expectedBridge === undefined) {
@@ -73,51 +69,28 @@ if (expectedBridge === undefined) {
         "plugin.yml version",
         expectedBridge,
         firstMatch(
-            "platforms/je/paper/src/main/resources/plugin.yml",
+            "minecraft/paper/src/main/resources/plugin.yml",
             /^version:[ \t]*['"]?([^'"\s]+)/m,
         ),
     );
     // gradle：解析全部 `version = "..."` 出现点逐一校验（根级无缩进 + subprojects 缩进，
     // 少于 2 处即门禁红；languageVersion 等其它键不以裸 `version` 起始，不会误匹配）
     const gradleVersions = [
-        ...readText("platforms/je/build.gradle.kts").matchAll(/^[ \t]*version = "([^"]+)"/gm),
+        ...readText("minecraft/build.gradle.kts").matchAll(/^[ \t]*version = "([^"]+)"/gm),
     ].map((match) => match[1] ?? "");
     if (gradleVersions.length < 2) {
         failures.push(
-            `platforms/je/build.gradle.kts 的 \`version = "..."\` 出现 ${gradleVersions.length} 处（少于 2 处：根级与 subprojects 应各一）`,
+            `minecraft/build.gradle.kts 的 \`version = "..."\` 出现 ${gradleVersions.length} 处（少于 2 处：根级与 subprojects 应各一）`,
         );
     } else {
         gradleVersions.forEach((actual, index) => {
             check(
-                `platforms/je/build.gradle.kts version（第 ${index + 1} 处）`,
+                `minecraft/build.gradle.kts version（第 ${index + 1} 处）`,
                 expectedBridge,
                 actual,
             );
         });
     }
-    check(
-        "platforms/be/lse/package.json version",
-        expectedBridge,
-        jsonVersion("platforms/be/lse/package.json"),
-    );
-    check(
-        "platforms/be/lse/manifest.json version",
-        expectedBridge,
-        jsonVersion("platforms/be/lse/manifest.json"),
-    );
-    check(
-        "platforms/be/lse/src/runtime/index.ts BRIDGE_VERSION",
-        expectedBridge,
-        firstMatch("platforms/be/lse/src/runtime/index.ts", /BRIDGE_VERSION = "([^"]+)"/),
-    );
-    check(
-        "platforms/be/endstone/src/main.cpp ENDSTONE_PLUGIN version",
-        expectedBridge,
-        firstMatch(
-            "platforms/be/endstone/src/main.cpp",
-            /ENDSTONE_PLUGIN\([^,]+,\s*\/\*\s*version\s*=\s*\*\/"([^"]+)"/,
-        ),
-    );
 }
 
 // ---- 协议版本族（两份） ----
@@ -138,14 +111,14 @@ if (expectedProtocol === undefined) {
         "KurobridgeVersions.java PROTOCOL_VERSION",
         expectedProtocol,
         firstMatch(
-            "platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java",
+            "minecraft/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java",
             /PROTOCOL_VERSION = "([^"]+)"/,
         ),
     );
 }
 
 if (failures.length > 0) {
-    console.error("[check-versions] 版本不一致（ADR-034：单点常量 + 机械对齐，请十点/两份同改）：");
+    console.error("[check-versions] 版本不一致（ADR-034：单点常量 + 机械对齐，请六点/两份同改）：");
     for (const failure of failures) {
         console.error(`  - ${failure}`);
     }
@@ -153,5 +126,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-    `[check-versions] OK：bridge 版本 ${expectedBridge} 十点一致；协议版本 ${expectedProtocol} 两份一致`,
+    `[check-versions] OK：bridge 版本 ${expectedBridge} 六点一致；协议版本 ${expectedProtocol} 两份一致`,
 );

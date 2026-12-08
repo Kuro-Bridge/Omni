@@ -15,20 +15,18 @@ KuroBridge 是 Minecraft 服务器的群服互通插件：游戏事件（聊天 
 ```mermaid
 flowchart LR
     subgraph HOST["MC 服务端进程"]
-        SHELL["平台薄壳<br/>Java（paper / fabric）<br/>C++（endstone）<br/>QuickJS（LSE）"]
+        SHELL["Java 平台薄壳<br/>Paper（及 Bukkit 系）/ Fabric"]
         NODE["Node 进程<br/>bridge/core + 引导层"]
-        SHELL <-->|"JE / Endstone：stdin/stdout JSON-lines<br/>LSE：127.0.0.1 WS 游戏通道"| NODE
+        SHELL <-->|"stdin/stdout JSON-lines"| NODE
     end
 
     NODE <-->|"kurobridge-ws<br/>WS 服务端（子协议 kurobridge-ws.v1）"| PEER["协议端<br/>内嵌 napuketto / Adapter-Koishi / 其它"]
 ```
 
-| 宿主 | 薄壳语言 | 薄壳 ↔ Node | 产物 |
+| 宿主 | 薄壳语言 | 薄壳 ↔ Node | 产物（按宿主平台分包） |
 | --- | --- | --- | --- |
-| Paper | Java 8 字节码（工具链 25） | stdin/stdout JSON-lines | `kurobridge-<version>.jar`（shadowJar） |
-| Fabric | Java 21 字节码（工具链 25） | stdin/stdout JSON-lines | `kurobridge-fabric-<version>.jar`（loom remapJar） |
-| Endstone | C++20 | stdin/stdout JSON-lines | `endstone_kurobridge.dll` |
-| LeviLamina / LSE | TypeScript → QuickJS | 127.0.0.1 回环 WS（平台无 stdio 子进程 API） | `index.js` + `bin/index.mjs` |
+| Paper（及 Bukkit 系） | Java 8 字节码（工具链 25） | stdin/stdout JSON-lines | `kurobridge-<version>-<target>.jar`（shadowJar） |
+| Fabric | Java 21 字节码（工具链 25） | stdin/stdout JSON-lines | `kurobridge-fabric-<version>-<target>.jar`（loom remapJar） |
 
 ## 3. 两种对端形态
 
@@ -42,7 +40,7 @@ flowchart LR
 | 平台 | 支持 Windows 与 Linux；非支持平台记 error 后继续做纯 WS 服务端 | 全平台 |
 | 开箱即用 | 是（控制台扫码登录） | 需另部署协议端 |
 
-JE（paper / fabric）支持两种形态。LSE 与 Endstone 当前交付只支持 external 形态的对端；Endstone 的 Node 进程仍是内嵌运行时，但不随包 napuketto。
+Paper 与 Fabric 均同时支持 `embedded` 与 `external` 两种形态。
 
 ## 4. 模块与依赖方向
 
@@ -53,32 +51,24 @@ JE（paper / fabric）支持两种形态。LSE 与 Endstone 当前交付只支�
         │
 bridge/core（@kuro-bridge/bridge-core）
     业务核心 + WS 服务端；零 Node API、零框架、target ES2020
-        ▲                              ▲
-        │                              │
-bridge/embedded                 platforms/be/lse（workspace 依赖）
-    Node 引导层：ws / stdin-stdout      QuickJS 壳 + Node shim
-    / fs / napuketto 进程              （shim 宿主 core）
+        ▲
         │
-        ├── esbuild 单文件 → platforms/je/{paper,fabric} 的 embedded 资源
-        └── 同产物手动预置 → platforms/be/endstone 的 bin/
+bridge/embedded（@kuro-bridge/bridge-embedded）
+    Node 引导层：ws / stdin-stdout / fs / napuketto 进程
+        │
+        └── esbuild 单文件 → minecraft/{paper,fabric} 的 embedded 资源
 
-platforms/je（Gradle 多模块）
+minecraft/（Gradle 多模块）
     :core    IPC 编解码 + 进程/看护 + JAR 运行时解压（零 Bukkit API）
-    :paper   Paper 适配
+    :paper   Paper 及 Bukkit 系通用适配
     :fabric  Fabric mod 适配
-    :neoforge / :velocity   预留骨架
-
-platforms/be/endstone（CMake 双层）
-    src/core/   portable 层：JSON / 帧编解码 / Win32 进程 / IPC / 看护
-    src/        endstone 面：插件入口 / 事件 / 请求处理
 ```
 
 **依赖红线**：
 
-- `bridge/core` 禁止任何 Node API（`ws`、`process`、`fs`、`pino` 等），传输层与 logger 全部依赖注入 → QuickJS 可跑。
+- `bridge/core` 禁止任何 Node API（`ws`、`process`、`fs`、`pino` 等），传输层与 logger 全部依赖注入。
 - 平台薄壳不引协议逻辑；消息类型只从 `@kuro-bridge/protocol` 导入，禁止手写帧类型。
 - Adapter-Koishi 是独立仓库，不在本仓开发；平台渲染（富文本 / 颜色码 / 长度收敛）只属于那里。
-- LSE 的「WS 回环游戏通道」是平台 API 限制下的传输替代（ADR-037），不改变「kurobridge 是 WS 服务端」的对外角色。
 
 ## 5. 业务归属
 
@@ -97,13 +87,9 @@ Omni/
 ├── bridge/
 │   ├── core/            # @kuro-bridge/bridge-core（平台无关）
 │   └── embedded/        # @kuro-bridge/bridge-embedded（Node 引导层）
-├── platforms/
-│   ├── je/              # Gradle：core / paper / fabric / neoforge / velocity
-│   └── be/
-│       ├── lse/         # LeviLamina 平台适配（壳 + Node shim）
-│       └── endstone/    # Endstone 适配（C++ 薄壳 + portable 层）
+├── minecraft/           # Gradle 多模块：core / paper / fabric
 ├── tooling/
-│   ├── build/           # platforms.ts：je | endstone | all
+│   ├── build/           # platforms.ts：Java 侧构建入口
 │   ├── gates/           # docs scope / docs links / versions / runtime-versions
 │   ├── lib/             # 构建脚本共用助手
 │   ├── packaging/       # embed.ts + build-jar.ts + release.ts
@@ -120,11 +106,9 @@ Omni/
 | --- | --- | --- | --- | --- |
 | `bridge/core` | TS → ESM，target ES2020 | zod、`@kuro-bridge/protocol` | tsdown | vitest |
 | `bridge/embedded` | TS → ESM 单文件 | `ws`、`@napuketto/cli`（精确 pin） | esbuild | vitest |
-| `platforms/je` | Java 8 字节码（工具链 25；`:core`/`:paper` release 8，`:fabric` release 21，ADR-038） | Paper API / Fabric Loader+API（均 compileOnly 类）、Jackson | Gradle：shadowJar / loom remapJar | JUnit 5 |
-| `platforms/be/lse` | TS → QuickJS IIFE + Node ESM shim | `ws`、LSE 官方类型 | esbuild 双产物 | vitest（含回环 e2e） |
-| `platforms/be/endstone` | C++20 | Endstone API（header-only）+ expected-lite | CMake presets | ctest |
+| `minecraft/` | Java 8 字节码（工具链 25；`:core`/`:paper` release 8，`:fabric` release 21，ADR-038） | Paper API / Fabric Loader+API（均 compileOnly 类）、Jackson | Gradle：shadowJar / loom remapJar | JUnit 5 |
 
-工程基准：Node（SSOT = `tooling/runtime-manifest.json`，单 JAR 内嵌 win-x64 / linux-x64 / linux-arm64 三份、运行期只解当前平台一份，ADR-044/045/047）、pnpm、TypeScript、Java 25（universal 模块 release 8，ADR-038）、Gradle wrapper、CMake ≥ 3.29。
+工程基准：Node（SSOT = `tooling/runtime-manifest.json`，正式发布按 `linux-x64` / `linux-arm64` / `win-x64` 分平台打包 Lean JAR，ADR-044/045/047/048）、pnpm、TypeScript、Java 25（universal 模块 release 8，ADR-038）、Gradle wrapper。
 
 ## 8. 红线
 
@@ -133,4 +117,4 @@ Omni/
 3. 消息类型不手写，只 import `@kuro-bridge/protocol`。
 4. 不引入 OneBot 11；不复制 HuHoBot / NapCat / Napuketto 代码；全仓 MIT。
 5. 腾讯闭源件（`wrapper.node`、QQ 安装包、QQNT 二进制）不进 JAR，构建期扫描断言。
-6. JE / Endstone 的薄壳 ↔ Node 只用 stdin/stdout JSON-lines；薄壳不监听对外端口（LSE 的 127.0.0.1 游戏通道是唯一例外，且只绑回环）。
+6. Java 薄壳 ↔ Node 只用 stdin/stdout JSON-lines；薄壳不监听对外端口。

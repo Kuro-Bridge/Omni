@@ -59,7 +59,6 @@ jobs:
             "package.json",
             "bridge/core/package.json",
             "bridge/embedded/package.json",
-            "platforms/be/lse/package.json",
           ];
           for (const file of pkgFiles) {
             if (!fs.existsSync(file)) continue;
@@ -88,7 +87,7 @@ jobs:
             fs.writeFileSync(wsFile, next, "utf8");
           }
 
-          const javaFile = "platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java";
+          const javaFile = "minecraft/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java";
           const javaSrc = fs.readFileSync(javaFile, "utf8");
           const nextJava = javaSrc.replace(
             /PROTOCOL_VERSION = "[^"]+";/,
@@ -115,10 +114,9 @@ jobs:
             package.json
             bridge/core/package.json
             bridge/embedded/package.json
-            platforms/be/lse/package.json
             pnpm-workspace.yaml
             pnpm-lock.yaml
-            platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
+            minecraft/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
           if-no-files-found: error
           retention-days: 3
 
@@ -181,15 +179,14 @@ jobs:
             package.json
             bridge/core/package.json
             bridge/embedded/package.json
-            platforms/be/lse/package.json
             pnpm-workspace.yaml
             pnpm-lock.yaml
-            platforms/je/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
+            minecraft/core/src/main/java/com/kurobridge/core/KurobridgeVersions.java
           commit-message: "build(deps): 同步 @kuro-bridge/protocol 至 ${{ needs.resolve.outputs.version }}"
           title: "build(deps): 同步 @kuro-bridge/protocol 至 ${{ needs.resolve.outputs.version }}"
           body: |
             自动将 `@kuro-bridge/protocol` 同步至 `${{ needs.resolve.outputs.version }}`，并同步更新 `pnpm-workspace.yaml`、`pnpm-lock.yaml` 与 `KurobridgeVersions.java`。
 
-            已通过 `pnpm check && pnpm test`。若协议存在结构性变更，请补充确认 Java / C++ 镜像编解码并检查 CI。
+            已通过 `pnpm check && pnpm test`。若协议存在结构性变更，请补充确认 Java 镜像编解码并检查 CI。
           labels: dependencies
           delete-branch: true

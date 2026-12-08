@@ -1,6 +1,6 @@
 # KuroBridge 文档中心
 
-KuroBridge（Omni 仓）：Minecraft 服务器 ↔ 社交平台群服互通插件。Java / C++ / QuickJS 只做平台薄壳，业务核心与 `kurobridge-ws` 服务端在 Node（TypeScript）。
+KuroBridge（Omni 仓）：面向面板服 / 单 JAR 部署的 Minecraft Java 版群服互通插件。Java 只做平台薄壳（Paper 及 Bukkit 系分支 + Fabric），业务核心与 `kurobridge-ws` 服务端在 Node（TypeScript）。
 
 ## 从哪里开始
 
@@ -10,12 +10,11 @@ KuroBridge（Omni 仓）：Minecraft 服务器 ↔ 社交平台群服互通插�
 | 理解进程、IPC、握手、看护与关停 | [运行时与生命周期](architecture/runtime.md) |
 | 改业务核心（转发 / 权限 / 配置） | [bridge/core](modules/bridge-core.md) |
 | 改 JAR 内引导层或 napuketto 嵌入 | [bridge/embedded](modules/bridge-embedded.md) |
-| 改 Java 薄壳（Paper / Fabric） | [JE 平台](modules/je.md) |
-| 改基岩版适配（LSE / Endstone） | [LSE](modules/be-lse.md) · [Endstone](modules/be-endstone.md) |
+| 改 Java 薄壳（Paper / Fabric） | [Java 服务端薄壳](modules/je.md) |
 | 配置服务器 | [config.jsonc 参考](reference/config.md) |
 | 对接协议端 | [协议参考](reference/protocol.md) |
 | 本地开发、门禁、提交 | [开发指南](guides/development.md) |
-| 构建 JAR / mod / dll、发版 | [构建与发布](guides/build.md) |
+| 构建分平台 JAR、发版 | [构建与发布](guides/build.md) |
 | 查“为什么这么定” | [决策台账](decisions.md) |
 | 查当前能力与已知缺口 | [项目现状](status.md) |
 | 查版本变更与发布物 | [变更日志](../CHANGELOG.md) |
@@ -31,9 +30,7 @@ docs/
 ├── modules/
 │   ├── bridge-core.md         # @kuro-bridge/bridge-core：导出面与业务规则
 │   ├── bridge-embedded.md     # @kuro-bridge/bridge-embedded：Node 引导层
-│   ├── je.md                  # platforms/je：:core + paper + fabric
-│   ├── be-lse.md              # platforms/be/lse：WS 回环薄壳
-│   └── be-endstone.md         # platforms/be/endstone：C++ 薄壳
+│   └── je.md                  # minecraft/：:core + :paper + :fabric
 ├── reference/
 │   ├── config.md              # config.jsonc 逐字段说明
 │   └── protocol.md            # kurobridge-ws 与 IPC 帧面速查
@@ -46,7 +43,7 @@ docs/
 
 仓根另有 [CHANGELOG.md](../CHANGELOG.md)：按版本记录对外可见变更。
 
-平台包内另有部署 SOP（[platforms/je/readme.md](../platforms/je/readme.md)、[platforms/be/lse/readme.md](../platforms/be/lse/readme.md)、[platforms/be/endstone/readme.md](../platforms/be/endstone/readme.md)）。
+Java 薄壳目录另有部署 SOP（[minecraft/readme.md](../minecraft/readme.md)）。
 
 ## 文档规则
 

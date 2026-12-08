@@ -1,31 +1,23 @@
 #!/usr/bin/env node
 /**
- * tooling/packaging/release.ts —— 发布产物收拢（ADR-042）
+ * tooling/packaging/release.ts —— 发布产物收拢（Paper 及 Bukkit 系 + Fabric）
  *
  * 前置（本脚本不替你构建）：
- *   pnpm build:jar                  → Paper shadowJar + Fabric remapJar + embedded 资源
- *   pnpm build:endstone             → portable 层回归（发布前必跑）
- *   cmake --build --preset windows-clang-cl → endstone_kurobridge.dll
+ *   KUROBRIDGE_EMBED_TARGETS=<target> pnpm build:jar  → 单平台 Lean JAR（正式按平台分发）
+ *   或 pnpm build:jar                                 → 多平台合体 JAR（本地调试）
  *
  * 输出（dist-release/，已 gitignore）：
- *   kurobridge-<ver>.jar            Paper universal（正式）
- *   kurobridge-fabric-<ver>.jar     Fabric mod（正式）
- *   kurobridge-lse-<ver>.zip        LSE 分发包（预览；解压到 plugins/kurobridge/）
- *   kurobridge-endstone-<ver>.zip   Endstone 分发包（预览；解压到 BDS 根）
+ *   单平台（manifest.runtimes 仅 1 项，如 linux-x64 / linux-arm64 / win-x64）：
+ *     kurobridge-<ver>-<target>.jar            Paper 及 Bukkit 系通用单 JAR
+ *     kurobridge-fabric-<ver>-<target>.jar     Fabric mod JAR
+ *   多平台（manifest.runtimes > 1 项）：
+ *     kurobridge-<ver>.jar
+ *     kurobridge-fabric-<ver>.jar
  *   SHA256SUMS.txt
- *
- * 分片（发布工作流按 runner 能力拆分，见 .github/workflows/release.yml）：
- *   --only jar | lse | endstone | all（缺省 all）
- *   只产出选中的分片，SHA256SUMS.txt 也只覆盖本次产物——LSE 分片不需要 JAR / dll 存在，
- *   Endstone 分片仍要求 win-x64 运行时在 embedded 清单里。jar / endstone 分片会先做
- *   embedded 清单自校验；只跑 lse 时跳过（该分片与 embedded 无关）。
  *
  * 校验（任一失败即 exit 1）：
  *   1) 产物齐全且非空；2) embedded/manifest.json 的 sha256 逐文件比对；
- *   3) JAR 必需条目存在；4) JAR 条目名不含三类腾讯闭源件；5) zip 回读条目与预期一致。
- *
- * 依赖：Windows 用系统自带 tar.exe 写 zip（bsdtar，条目分隔符为 `/`）；POSIX 用 info-zip
- * 的 zip。两者都不引入新依赖。
+ *   3) JAR 体积下限与必需条目存在；4) JAR 条目名不含三类腾讯闭源件。
  */
 
 import { createHash } from "node:crypto";
@@ -40,7 +32,6 @@ import {
 } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { IS_WIN32, run } from "../lib/proc.ts";
 import { defaultEmbedStageDir } from "../lib/runtime.ts";
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -67,11 +58,6 @@ const SHARED_EMBEDDED_ENTRIES: readonly string[] = [
 const PAPER_ENTRIES: readonly string[] = ["plugin.yml"];
 const FABRIC_ENTRIES: readonly string[] = ["fabric.mod.json"];
 
-/** 平台二进制条目由 manifest 的 runtimes 派生（Lean 构建自动收敛，不写死平台清单） */
-function runtimeEntries(manifest: EmbeddedManifest): string[] {
-    return Object.values(manifest.runtimes).map((runtime) => `embedded/${runtime.file}`);
-}
-
 /** embedded/manifest.json 的形状（tooling/packaging/embed.ts 产出的 v2） */
 interface EmbeddedManifest {
     readonly schemaVersion: number;
@@ -81,57 +67,27 @@ interface EmbeddedManifest {
     readonly napukettoZip?: { readonly sha256: string };
 }
 
-/** 发布分片：JAR（Paper + Fabric）、LSE zip、Endstone zip。 */
-const STAGES = ["jar", "lse", "endstone"] as const;
-type Stage = (typeof STAGES)[number];
-
-const ONLY_FLAG = "--only";
-const ONLY_EQ = /^--only=(.+)$/;
-
 function fail(message: string): never {
     console.error(`[release] 失败：${message}`);
     process.exit(1);
 }
 
+/** 平台二进制条目由 manifest 的 runtimes 派生（单平台 Lean 构建自动收敛） */
+function runtimeEntries(manifest: EmbeddedManifest): string[] {
+    return Object.values(manifest.runtimes).map((runtime) => `embedded/${runtime.file}`);
+}
+
 /**
- * 解析 `--only` 分片（支持 `--only jar` 与 `--only=jar`，逗号可并列）。
- * 未知分片直接失败：静默忽略会让发布工作流漏产物而看不出问题。
+ * 推导发布文件名后缀：
+ * - 单平台（如 linux-x64）→ "-linux-x64"（按平台分发）
+ * - 多平台（本地合体包）→ ""
  */
-function parseStages(argv: readonly string[]): readonly Stage[] {
-    const raw = readOnlyArg(argv);
-    if (raw === undefined || raw.trim() === "" || raw.trim() === "all") {
-        return STAGES;
+function resolveTargetSuffix(manifest: EmbeddedManifest): string {
+    const targets = Object.keys(manifest.runtimes);
+    if (targets.length === 0) {
+        fail("embedded 清单 runtimes 为空：先跑 pnpm build:embed 或 pnpm build:jar");
     }
-    const requested = raw
-        .split(",")
-        .map((stage) => stage.trim())
-        .filter((stage) => stage.length > 0);
-    const unknown = requested.filter((stage) => !isStage(stage));
-    if (unknown.length > 0) {
-        fail(`--only 含未知分片：${unknown.join(", ")}（已知：${STAGES.join(" / ")} / all）`);
-    }
-    return requested.filter((stage): stage is Stage => isStage(stage));
-}
-
-function readOnlyArg(argv: readonly string[]): string | undefined {
-    for (let index = 0; index < argv.length; index += 1) {
-        const arg = argv[index];
-        if (arg === undefined) {
-            continue;
-        }
-        const match = ONLY_EQ.exec(arg);
-        if (match !== null) {
-            return match[1];
-        }
-        if (arg === ONLY_FLAG) {
-            return argv[index + 1];
-        }
-    }
-    return undefined;
-}
-
-function isStage(value: string): value is Stage {
-    return (STAGES as readonly string[]).includes(value);
+    return targets.length === 1 ? `-${targets[0]}` : "";
 }
 
 function readJson<T>(path: string): T {
@@ -249,138 +205,39 @@ function assertJar(path: string, required: readonly string[], label: string): vo
     );
 }
 
-function copyInto(source: string, target: string): void {
-    mustExist(source, `源文件 ${basename(source)}`);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(source, target);
-}
-
-/** 打 zip 并回读条目名，确保分隔符与预期一致（tar.exe 写 `/`，Compress-Archive 写 `\`） */
-function zipStage(stage: string, out: string, entries: readonly string[]): void {
-    rmSync(out, { force: true });
-    if (IS_WIN32) {
-        run("release zip", "tar.exe", ["-a", "-c", "-f", out, "-C", stage, ...entries]);
-    } else {
-        run("release zip", "zip", ["-q", "-r", out, ...entries], { cwd: stage });
-    }
-    const actual = readZipEntries(out).sort();
-    const expected = [...entries].sort();
-    if (actual.join("\n") !== expected.join("\n")) {
-        fail(
-            `zip 条目与预期不符：${out}\n  实际：${actual.join(", ")}\n  预期：${expected.join(", ")}`,
-        );
-    }
-}
-
-/** LSE 分发包：解压到 <BDS 根>/plugins/kurobridge/；node 运行时由服主自备 */
-function packLse(version: string): string {
-    const stage = join(OUT_DIR, ".stage", "lse");
-    const lseDir = join(ROOT, "platforms/be/lse");
-    copyInto(join(lseDir, "manifest.json"), join(stage, "manifest.json"));
-    copyInto(join(lseDir, "dist/index.js"), join(stage, "index.js"));
-    copyInto(join(lseDir, "dist/bin/index.mjs"), join(stage, "bin/index.mjs"));
-    const out = join(OUT_DIR, `kurobridge-lse-${version}.zip`);
-    zipStage(stage, out, ["manifest.json", "index.js", "bin/index.mjs"]);
-    console.log(`[release] LSE 分发包：${basename(out)}`);
-    return out;
-}
-
-/** Endstone 分发包：解压到 BDS 根；manifest 只列实际随包的三个文件（不含 napuketto） */
-function packEndstone(version: string, manifest: EmbeddedManifest): string {
-    const stage = join(OUT_DIR, ".stage", "endstone");
-    const binDir = join(stage, "plugins/kurobridge/bin");
-    copyInto(
-        join(ROOT, "platforms/be/endstone/build/windows-clang-cl/endstone_kurobridge.dll"),
-        join(stage, "plugins/endstone_kurobridge.dll"),
-    );
-    const winRuntime = manifest.runtimes["win-x64"];
-    if (winRuntime === undefined) {
-        fail("embedded 清单缺少 win-x64 运行时（Endstone 分发包依赖它）");
-    }
-    const shared: Record<string, string> = {};
-    for (const name of ["index.mjs", "NODE_LICENSE"] as const) {
-        const hash = manifest.shared[name];
-        if (hash === undefined) {
-            fail(`embedded 清单缺少 ${name}`);
-        }
-        copyInto(join(EMBEDDED_DIR, name), join(binDir, name));
-        shared[name] = hash;
-    }
-    // 分发包内沿用 endstone 既有契约名 node.exe（C++ node_runtime.cpp 硬编码）
-    copyInto(join(EMBEDDED_DIR, winRuntime.file), join(binDir, "node.exe"));
-    const generated = {
-        schemaVersion: 2,
-        nodeVersion: manifest.nodeVersion,
-        shared,
-        runtimes: { "win-x64": { file: "node.exe", sha256: winRuntime.sha256 } },
-    };
-    writeFileSync(join(binDir, "manifest.json"), `${JSON.stringify(generated, null, 4)}\n`);
-    const entries = [
-        "plugins/endstone_kurobridge.dll",
-        "plugins/kurobridge/bin/node.exe",
-        "plugins/kurobridge/bin/index.mjs",
-        "plugins/kurobridge/bin/NODE_LICENSE",
-        "plugins/kurobridge/bin/manifest.json",
-    ];
-    const out = join(OUT_DIR, `kurobridge-endstone-${version}.zip`);
-    zipStage(stage, out, entries);
-    console.log(`[release] Endstone 分发包：${basename(out)}`);
-    return out;
-}
-
-/** JAR 分片：Paper shadowJar + Fabric remapJar 拷入 dist-release 并逐条校验。 */
+/** Paper shadowJar + Fabric remapJar 拷入 dist-release 并逐条校验。 */
 function packJars(version: string, manifest: EmbeddedManifest): string[] {
-    const paperSource = join(ROOT, `platforms/je/paper/build/libs/kurobridge-${version}.jar`);
-    const fabricSource = join(
-        ROOT,
-        `platforms/je/fabric/build/libs/kurobridge-fabric-${version}.jar`,
-    );
+    const paperSource = join(ROOT, `minecraft/paper/build/libs/kurobridge-${version}.jar`);
+    const fabricSource = join(ROOT, `minecraft/fabric/build/libs/kurobridge-fabric-${version}.jar`);
     mustExist(paperSource, `Paper JAR（版本 ${version}）`);
     mustExist(fabricSource, `Fabric JAR（版本 ${version}）`);
 
-    const paperOut = join(OUT_DIR, `kurobridge-${version}.jar`);
-    const fabricOut = join(OUT_DIR, `kurobridge-fabric-${version}.jar`);
+    const suffix = resolveTargetSuffix(manifest);
+    const paperOut = join(OUT_DIR, `kurobridge-${version}${suffix}.jar`);
+    const fabricOut = join(OUT_DIR, `kurobridge-fabric-${version}${suffix}.jar`);
     copyFileSync(paperSource, paperOut);
     copyFileSync(fabricSource, fabricOut);
+
     const embeddedEntries = [...SHARED_EMBEDDED_ENTRIES, ...runtimeEntries(manifest)];
-    assertJar(paperOut, [...PAPER_ENTRIES, ...embeddedEntries], "Paper JAR");
-    assertJar(fabricOut, [...FABRIC_ENTRIES, ...embeddedEntries], "Fabric JAR");
+    assertJar(paperOut, [...PAPER_ENTRIES, ...embeddedEntries], `Paper JAR${suffix}`);
+    assertJar(fabricOut, [...FABRIC_ENTRIES, ...embeddedEntries], `Fabric JAR${suffix}`);
     return [paperOut, fabricOut];
 }
 
-/** 本次分片的产物清单。embedded 清单只在 jar / endstone 分片校验（lse 与它无关）。 */
-function collectFiles(stages: readonly Stage[], version: string): string[] {
-    let cached: EmbeddedManifest | null = null;
-    const manifest = (): EmbeddedManifest => {
-        cached ??= verifyEmbeddedManifest();
-        return cached;
-    };
-    const files: string[] = [];
-    if (stages.includes("jar")) {
-        files.push(...packJars(version, manifest()));
-    }
-    if (stages.includes("lse")) {
-        files.push(packLse(version));
-    }
-    if (stages.includes("endstone")) {
-        files.push(packEndstone(version, manifest()));
-    }
-    return files;
-}
-
 function main(): void {
-    const stages = parseStages(process.argv.slice(2));
     const { version } = readJson<{ version: string }>(join(ROOT, "package.json"));
     rmSync(OUT_DIR, { recursive: true, force: true });
     mkdirSync(OUT_DIR, { recursive: true });
-    console.log(`[release] 分片：${stages.join(" + ")}（版本 ${version}）`);
 
-    const files = collectFiles(stages, version);
+    const manifest = verifyEmbeddedManifest();
+    const targets = Object.keys(manifest.runtimes).join(", ");
+    console.log(`[release] 打包 JAR（版本 ${version}，目标：${targets}）`);
+
+    const files = packJars(version, manifest);
     const lines = files
         .sort((left, right) => basename(left).localeCompare(basename(right)))
         .map((file) => `${sha256(file)}  ${basename(file)}`);
     writeFileSync(join(OUT_DIR, "SHA256SUMS.txt"), `${lines.join("\n")}\n`);
-    rmSync(join(OUT_DIR, ".stage"), { recursive: true, force: true });
 
     console.log(`[release] 完成：${files.length} 个产物 + SHA256SUMS.txt → ${OUT_DIR}`);
     for (const line of lines) {

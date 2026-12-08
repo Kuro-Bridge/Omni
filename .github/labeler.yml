@@ -20,7 +20,7 @@
 "module: platform-shell":
   - changed-files:
       - any-glob-to-any-file:
-          - "platforms/**"
+          - "minecraft/**"
 
 "module: tooling":
   - changed-files:
@@ -30,32 +30,12 @@
 "platform: paper":
   - changed-files:
       - any-glob-to-any-file:
-          - "platforms/je/paper/**"
+          - "minecraft/paper/**"
 
 "platform: fabric":
   - changed-files:
       - any-glob-to-any-file:
-          - "platforms/je/fabric/**"
-
-"platform: neoforge":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "platforms/je/neoforge/**"
-
-"platform: velocity":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "platforms/je/velocity/**"
-
-"platform: lse":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "platforms/be/lse/**"
-
-"platform: endstone":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "platforms/be/endstone/**"
+          - "minecraft/fabric/**"
 
 "documentation":
   - changed-files:

@@ -8,10 +8,6 @@
         "tooling/paper/fake-player.ts",
         "tooling/paper/paper.ts"
     ],
-    "ignorePatterns": [
-        // 第三方 vendored 类型声明原样副本（见 platforms/be/lse/vendor/lse-types/README.md）
-        "platforms/be/lse/vendor/**"
-    ],
     // 根 tsconfig 开启 declaration: true，导出函数/类的选项参数接口必须 export（否则 TS4023），
     // 允许仅在同文件签名中引用的导出类型/接口不报 unused-type
     "ignoreExportsUsedInFile": {

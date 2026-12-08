@@ -1,6 +1,6 @@
 # mise 统一运行时版本（全团队一致）
 # 使用 mise 前先 `mise install` 安装工具
-# 注：gradle 仅用于一次性生成 wrapper（gradle wrapper 命令），日常构建用 platforms/je 的 gradlew.bat
+# 注：gradle 仅用于一次性生成 wrapper（gradle wrapper 命令），日常构建用 minecraft 的 gradlew.bat
 
 [tools]
 # Node 精确钉到内嵌运行时的同一补丁版本（SSOT = tooling/runtime-manifest.json，
@@ -13,16 +13,12 @@ description = "TS 侧全量门禁（与 pre-commit / CI ts job 同构）"
 run = "pnpm check && pnpm test"
 
 [tasks."check:all"]
-description = "全仓门禁（TS + Java + Endstone）"
+description = "全仓门禁（TS + Java）"
 run = "pnpm check:all"
 
 [tasks."build:je"]
-description = "Java 薄壳构建与测试（platforms/je gradlew build）"
+description = "Java 薄壳构建与测试（minecraft gradlew build）"
 run = "pnpm build:je"
-
-[tasks."build:endstone"]
-description = "Endstone C++ portable 层构建与 ctest"
-run = "pnpm build:endstone"
 
 [tasks."build:jar"]
 description = "全链路构建 Paper + Fabric 可分发 JAR（TS → embed → Gradle）"

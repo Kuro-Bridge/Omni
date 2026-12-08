@@ -121,7 +121,7 @@ function resolveJava25(): string {
 }
 
 function findLatestShadowJar(): string | null {
-    const libsDir = join(REPO_ROOT, "platforms", "je", "paper", "build", "libs");
+    const libsDir = join(REPO_ROOT, "minecraft", "paper", "build", "libs");
     if (!existsSync(libsDir)) return null;
 
     let bestPath: string | null = null;
@@ -230,7 +230,7 @@ async function cmdStart(): Promise<void> {
         console.log(`[sandbox] 已安装插件：${pluginJar}`);
     } else {
         console.error(
-            "[sandbox] 警告：未找到 shadowJar（platforms/je/paper/build/libs/kurobridge-*.jar），本次启动不含 KuroBridge",
+            "[sandbox] 警告：未找到 shadowJar（minecraft/paper/build/libs/kurobridge-*.jar），本次启动不含 KuroBridge",
         );
     }
 

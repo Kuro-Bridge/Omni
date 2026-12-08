@@ -6,7 +6,7 @@
 //   2) mise.toml [tools].node                （团队环境；必须是精确版本，不接受 "26" 浮动）
 //   3) .nvmrc                                （actions/setup-node 的 node-version-file 读数）
 //   4) package.json engines.node             （包元数据：>=<version>）
-//   5) @types/node 主版本（根与 LSE 子包）   （编译期护栏：类型面钉在同主版本，Node 更新主版本
+//   5) @types/node 主版本（根包）           （编译期护栏：类型面钉在同主版本，Node 更新主版本
 //      的 API 才会在 tsc 阶段报错，而不是线上运行时才炸）
 //   6) .github/workflows/*.yml              （凡用 setup-node 都经 node-version-file 读 .nvmrc；
 //      禁止任何一处硬编码 `node-version:`——新增工作流最容易偷偷引入第二版本点）
@@ -75,17 +75,7 @@ check("package.json engines.node", `>=${expected}`, rootPackage.engines?.["node"
 const rootTypesMajor = majorOf(rootPackage.devDependencies?.["@types/node"]);
 check("package.json @types/node 主版本", expectedMajor, rootTypesMajor);
 
-// 5) LSE 子包 @types/node 主版本（独立声明，同族对齐）
-const lsePackage = JSON.parse(readText("platforms/be/lse/package.json")) as {
-    devDependencies?: Record<string, string>;
-};
-check(
-    "platforms/be/lse/package.json @types/node 主版本",
-    expectedMajor,
-    majorOf(lsePackage.devDependencies?.["@types/node"]),
-);
-
-// 6) 凡用 actions/setup-node 的工作流都必须经 node-version-file 读 .nvmrc；
+// 5) 凡用 actions/setup-node 的工作流都必须经 node-version-file 读 .nvmrc；
 //    `node-version:` 出现即视为第二处版本点（新增工作流不许抄硬编码）
 const workflowDir = ".github/workflows";
 const workflows = readdirSync(join(repoRoot, workflowDir))

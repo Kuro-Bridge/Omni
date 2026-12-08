@@ -1,19 +1,16 @@
 {
     "js/ts.experimental.useTsgo": true,
-    "cmake.sourceDirectory": "${workspaceFolder}/platforms/be/endstone",
     "files.watcherExclude": {
         "**/.cache/**": true,
         "**/dist-release/**": true,
-        "**/platforms/je/.gradle/**": true,
-        "**/platforms/je/**/build/**": true,
-        "**/platforms/be/endstone/build/**": true
+        "**/minecraft/.gradle/**": true,
+        "**/minecraft/**/build/**": true
     },
     "search.exclude": {
         "**/.cache/**": true,
         "**/dist-release/**": true,
-        "**/platforms/je/.gradle/**": true,
-        "**/platforms/je/**/build/**": true,
-        "**/platforms/be/endstone/build/**": true
+        "**/minecraft/.gradle/**": true,
+        "**/minecraft/**/build/**": true
     },
     "files.exclude": {
         "**/build": true,

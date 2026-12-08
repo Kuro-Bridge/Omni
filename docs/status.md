@@ -6,25 +6,21 @@
 
 | 项 | 值 |
 | --- | --- |
-| bridge | 与根 `package.json` 一致（`check-versions` 十点对齐） |
+| bridge | 与根 `package.json` 一致（`check-versions` 六点对齐） |
 | 协议 | `@kuro-bridge/protocol`（主版本兼容区间，以已安装 npm 包为准） |
-| 内嵌 Node | 由 `tooling/runtime-manifest.json` 定义（单 JAR 内嵌 win-x64 / linux-x64 / linux-arm64，ADR-044/045/047） |
+| 内嵌 Node | 由 `tooling/runtime-manifest.json` 定义（按 `linux-x64` / `linux-arm64` / `win-x64` 分平台构建 Lean JAR，ADR-044/045/047/048） |
 | napuketto | 由 `bridge/embedded/package.json` 精确 pin `@napuketto/cli`；支持哨兵优雅关停、single-line env 与 `NAPUKETTO_CONFIG_JSON` 内联注入（ADR-039/041/047） |
 | Java | 工具链 25，字节码 `--release 8`（ADR-038 universal：1.12.2 ~ 26.3 单 jar）；`:fabric` 为 release 21 |
-| Fabric | 单版本基线（详见 `platforms/je/fabric/build.gradle.kts`） |
-| Endstone | API v0.11 补丁线（CMake FetchContent） |
-| 自动化测试 | TS vitest + Java JUnit（`:core` / `:fabric`；POSIX chmod 用例在 Windows 开发机跳过，CI ubuntu 实跑）+ C++ ctest |
+| Fabric | 单版本基线（详见 `minecraft/fabric/build.gradle.kts`） |
+| 自动化测试 | TS vitest + Java JUnit（`:core` / `:fabric`；POSIX chmod 用例在 Windows 开发机跳过，CI ubuntu 实跑） |
 
 ## 平台支持
 
 | 平台 | 状态 | 说明 |
 | --- | --- | --- |
-| Paper | 可用 | universal 单 jar 1.12.2 ~ 26.3（ADR-038 universal + ADR-043：PlainText 单路径 + 运行期探测 + 经典 `plugin.yml`）；四事件 + status、命令、热载、embedded/external、JAR 自含运行时。26.3 / 26.2 / 1.21.11 / 1.16.5 真机冒烟通过；1.12.2 未上机 |
-| Paper / Fabric on Linux | 已实现，待真机起服 | linux-x64 + linux-arm64 内嵌运行时、POSIX `+x`、glibc/`GLIBCXX` 预检与 PATH 回退（ADR-046）；CI 原生冒烟（二进制 / IPC ready / WS 握手 / 优雅关停）通过；**真机起服与长跑未做**（Debian 12 / Ubuntu 22.04 / 24.04，含 arm64） |
+| Paper（及 Bukkit 系分支） | 可用 | 通用单 jar 1.12.2 ~ 26.3（Paper / Purpur / Leaves / Spigot；PlainText 单路径 + 运行期探测 + 经典 `plugin.yml`）；四事件 + status、命令、热载、embedded/external、按平台分发单 JAR。26.3 / 26.2 / 1.21.11 / 1.16.5 真机冒烟通过；1.12.2 未上机 |
+| Paper / Fabric on Linux | 已实现，待真机起服 | `linux-x64` + `linux-arm64` 内嵌运行时、POSIX `+x`、glibc/`GLIBCXX` 预检与 PATH 回退（ADR-046）；CI 原生冒烟（二进制 / IPC ready / WS 握手 / 优雅关停）通过；**真机起服与长跑未做**（Debian 12 / Ubuntu 22.04 / 24.04，含 arm64） |
 | Fabric | 首版 | 四事件 + status（TPS 自测）、命令；单 MC 版本；chat/权限有登记差异 |
-| LSE | 已实现，待真机 | 壳 + shim + 回环 e2e 通过；`newProcess` 等平台前提待实机背书 |
-| Endstone | 已实现，待真机 | portable 层 ctest 通过；clang-cl dll 已构建；真机联调未做 |
-| NeoForge / Velocity | 骨架 | 仅 Gradle 模块，未实现 |
 
 ## 已具备的能力
 
@@ -38,7 +34,7 @@
 - onboarding 闭环与退出码契约（ADR-041）：`embedded.napuketto.qq/logLevel` 上浮主配置，连接参数按内嵌 CLI 版本注入（0.3.0+ `NAPKETTO_CONFIG_JSON` 内联，旧版回退 `NAPKETTO_CONFIG` + WARN）；Node exit 0/1/2，看护器对 exit 2 记单条 error 且不重启不退避；上游 napuketto exit 78 映射 2。
 - embedded 形态：JAR 内 node + napuketto、固定端口、QR 文件交接。
 - 看护器：1s/5s/15s 退避，10 分钟窗 3 次放弃，`autoRestart` 可关。
-- 门禁：build 前置、biome、tsc、LSE typecheck、docs 口径/死链、版本对齐、内嵌 Node 版本七点（ADR-044）、fallow 死代码检查、金样本契约/行为。
+- 门禁：build 前置、biome、tsc、docs 口径/死链、版本对齐、内嵌 Node 版本对齐（ADR-044）、fallow 死代码检查、金样本契约/行为。
 
 ## 已知缺口
 
@@ -60,9 +56,6 @@
 | Paper 无 Bukkit 桥接单测 | 依赖沙盒验收 |
 | Fabric 缺 relay 权限门、`/kurobridge` 为 op level 近似 | 无法按玩家静音 |
 | Fabric 单 MC 版本、SERVER_STOPPING 早于玩家断开 | 多版本矩阵未做；关停时序有差异 |
-| LSE 无杀子进程 API、无 status、无 reload、死亡文案恒空 | 卡死进程需等 BDS 退出/手动结束 |
-| Endstone 无命令面、`bin/` 手动预置、tps=0.0 | 升级与运维靠 SOP；状态数据不完整 |
-| Endstone 真机未联调 | ABI 构建成功 ≠ 行为已背书 |
 
 ### 打包 / 运维
 
@@ -70,7 +63,7 @@
 | --- | --- |
 | Linux 真机起服未验收 | 构建期与原生冒烟（含 arm64）已绿，但 Debian 12 / Ubuntu 22.04 / 24.04 的起服、长跑、`/kurobridge` 命令面尚未上机；glibc 2.28 底线只在文档与预检里承诺 |
 | 内嵌 napuketto 仅 Windows/Linux x64/arm64 依赖上游 stub | macOS 不支持；`napuketto.zip` 照常解压，非支持平台跳过拉起 |
-| JAR 约 140 MB（三平台内嵌） | 分发体积大；Lean 构建（`KUROBRIDGE_EMBED_TARGETS`）只嵌单平台约 50 MB，但分平台分发矩阵未接 |
+| 单平台 Lean JAR 约 50 MB | 由单个 Node 24 二进制与 `napuketto` 依赖树决定，基本为内嵌运行时下限 |
 | QR URL 正则 best-effort | napuketto 改日志文案会失效（PNG 路径不受影响） |
 | quick-login 登录历史不稳定 | 每次重启可能需重扫码（napuketto 侧） |
 | vanilla 命令输出捕获依赖 log4j 主线程窗口 | 并发混行理论风险 |
@@ -99,7 +92,5 @@
 ## 下一步优先级
 
 1. **Linux 真机验收**（Debian 12 / Ubuntu 22.04 / 24.04 x64 + arm64）：起服、长跑、命令面、glibc 2.28 预检实况，补 `docs/guides/build.md` 的验收结论。
-2. LSE / Endstone 真机联调，收敛平台前提清单；Endstone 的 POSIX 移植单独立项（Win32 进程管理需平台抽象）。
-3. Fabric 多版本矩阵与权限门（fabric-permission-api）。
-4. 协议流式回报与 status 周期上报（需 Protocol 先行）。
-5. 分平台分发（Lean JAR 已在构建期可用，缺发布矩阵与更新文档）。
+2. Fabric 多版本矩阵与权限门（fabric-permission-api）。
+3. 协议流式回报与 status 周期上报（需 Protocol 先行）。

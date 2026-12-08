@@ -12,13 +12,9 @@ body:
       description: 问题落在哪个平台或模块；涉及多个时在补充信息里说明。
       options:
         - 平台无关核心（bridge/core）
-        - 嵌入式对端（bridge/embedded）
-        - Paper
+        - 嵌入式引导层（bridge/embedded）
+        - Paper（及 Bukkit 系）
         - Fabric
-        - NeoForge
-        - Velocity
-        - LSE（LeviLamina）
-        - Endstone
         - 构建与工具链
         - 不确定
     validations:

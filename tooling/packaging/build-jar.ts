@@ -29,25 +29,25 @@ run("embed 打包", process.execPath, [join(ROOT, "tooling", "packaging", "embed
 });
 
 // 3) gradle shadowJar + 4) gradle remapJar（fabric mod 产物：shadow 白名单合并 :core + Jackson
-//    后 loom 重映射，见 platforms/je/fabric/build.gradle.kts 与其 docs/design.md §6）
-const jeDir = join(ROOT, "platforms", "je");
-const gradlew = resolveGradlew(jeDir);
+//    后 loom 重映射，见 minecraft/fabric/build.gradle.kts 与其 docs/design.md §6）
+const mcDir = join(ROOT, "minecraft");
+const gradlew = resolveGradlew(mcDir);
 const env = gradleUtf8Env();
 
 // gradlew.bat 是批处理：Node（CVE-2024-27980 起）拒绝无 shell 直接 spawn，Windows 必须经
 // shell 中介；args 里无空格/特殊字符，shell 拼接安全。
 // 传入 -Pkurobridge.requireEmbedded=true：Gradle 在打包前硬校验共享 staging 目录就绪。
 run("gradle shadowJar", gradlew, [":paper:shadowJar", "-Pkurobridge.requireEmbedded=true"], {
-    cwd: jeDir,
+    cwd: mcDir,
     env,
     shell: IS_WIN32,
 });
 run("gradle fabric remapJar", gradlew, [":fabric:remapJar", "-Pkurobridge.requireEmbedded=true"], {
-    cwd: jeDir,
+    cwd: mcDir,
     env,
     shell: IS_WIN32,
 });
 
 console.log(
-    "[build-jar] 完成：JAR 已产出（platforms/je/paper/build/libs/ 与 platforms/je/fabric/build/libs/）",
+    "[build-jar] 完成：JAR 已产出（minecraft/paper/build/libs/ 与 minecraft/fabric/build/libs/）",
 );

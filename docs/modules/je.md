@@ -1,15 +1,14 @@
-# platforms/je（Java 薄壳）
+# minecraft/（Java 服务端薄壳）
 
-Gradle 多模块，一个服务端 = 一个模块。Java 只做平台桥接；业务全部在 Node。模块状态：`:core`、`:paper`、`:fabric` 已实现；`:neoforge`、`:velocity` 为预留骨架（只有空 `build.gradle.kts`）。
+Gradle 多模块，一个服务端 = 一个模块。Java 只做平台桥接；业务全部在 Node。包含 `:core`、`:paper`（Paper 及 Bukkit 系分支）、`:fabric` 三个模块。
 
 ## 模块
 
 | 模块 | 依赖 | 产物 | 职责 |
 | --- | --- | --- | --- |
 | `:core` | Jackson、JDK | `core-<version>.jar` | IPC 编解码、进程管理、看护器、JAR 运行时解压；零 Bukkit API |
-| `:paper` | `:core`、paper-api（compileOnly）、log4j-core（compileOnly）、Jackson | `kurobridge-<version>.jar`（shadowJar） | Paper 事件/命令/权限桥接 |
-| `:fabric` | `:core`、fabric-loader / fabric-api（modImplementation）、Jackson | `kurobridge-fabric-<version>.jar`（remapJar） | Fabric mod 薄壳 |
-| `:neoforge` / `:velocity` | — | 空 jar | 预留 |
+| `:paper` | `:core`、paper-api（compileOnly）、log4j-core（compileOnly）、Jackson | `kurobridge-<version>.jar`（shadowJar；发布收拢按平台追加 `-<target>`） | Paper 及 Bukkit 系事件/命令/权限桥接 |
+| `:fabric` | `:core`、fabric-loader / fabric-api（modImplementation）、Jackson | `kurobridge-fabric-<version>.jar`（remapJar；发布收拢按平台追加 `-<target>`） | Fabric mod 薄壳 |
 
 工具链：JDK 25 编译，main 源集 `options.release = 8`（ADR-038 universal 基线：1.12.2 ~ 26.3 单 jar；`--release` 同时是 Java 9+ SE API 误用的机器门禁）；`-Xlint:all -Werror`；Spotless Palantir 2.71.0。Gradle 9.7 wrapper。
 
@@ -130,6 +129,5 @@ plugins/kurobridge/
 - fabric 多 MC 版本矩阵未做（首版钉 1.21.4）。
 - fabric 缺 relay 权限门与 `/kurobridge` 细粒度权限。
 - Linux（x64 / arm64）构建与原生冒烟已绿，但**真机起服与长跑未验收**；glibc 2.28 底线只在预检与文档里承诺。
-- neoforge / velocity 未实现。
 
 测试：`:core` 的 JUnit 覆盖 codec、进程生命周期、看护器、EmbeddedRuntime（v2 清单 / 平台选择 / 只解命中平台 / 旧 schema 拒绝 / 无可用平台 / POSIX 补执行位）、`PlatformKey`、`NodeRuntimeProbe`，以及真实 node + stub 的管道集成（缺 node 时相关用例自跳过）。

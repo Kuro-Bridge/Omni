@@ -3,9 +3,9 @@
 ## 构建链
 
 ```
-pnpm -r build                     # bridge/core (tsdown) + bridge/embedded (esbuild) + lse 双产物
+pnpm -r build                     # bridge/core (tsdown) + bridge/embedded (esbuild)
   ↓
-tooling/packaging/embed.ts       # 三平台 node + index.mjs + napuketto 嵌包 → paper/fabric resources
+tooling/packaging/embed.ts       # 目标平台 node + index.mjs + napuketto 嵌包 → .cache/embedded-stage/
   ↓
 gradlew :paper:shadowJar          # kurobridge-1.0.0.jar
   ↓
@@ -18,16 +18,12 @@ gradlew :fabric:remapJar          # kurobridge-fabric-1.0.0.jar
 
 | 命令 | 产物 |
 | --- | --- |
-| `pnpm -r build` | `bridge/core/dist/`、`bridge/embedded/dist/index.mjs`、`platforms/be/lse/dist/{index.js,bin/index.mjs}` |
-| `pnpm build:embed` | `.cache/embedded-stage/`（共享 staging：三平台运行时 + shared 资产，Gradle/release/smoke 只读消费） |
-| `pnpm build:jar` | `platforms/je/paper/build/libs/kurobridge-<version>.jar`、`platforms/je/fabric/build/libs/kurobridge-fabric-<version>.jar` |
+| `pnpm -r build` | `bridge/core/dist/`、`bridge/embedded/dist/index.mjs` |
+| `pnpm build:embed` | `.cache/embedded-stage/`（共享 staging：目标平台运行时 + shared 资产，Gradle/release/smoke 只读消费） |
+| `pnpm build:jar` | `minecraft/paper/build/libs/kurobridge-<version>.jar`、`minecraft/fabric/build/libs/kurobridge-fabric-<version>.jar` |
 | `pnpm smoke:handshake` | 无文件产物：对 `embedded/` 里的宿主平台二进制跑一次原生闭环（见下节） |
-| `pnpm build:je` | 同上（gradle 全量 build，不重跑 embed；**新克隆须先跑过 `pnpm build:jar` 或 `pnpm build:embed`，否则 JAR 不含内嵌运行时**） |
-| `pnpm build:endstone` | `platforms/be/endstone/build/core/`（portable 库 + 5 测试） |
-| `cmake --preset windows-clang-cl` | `platforms/be/endstone/build/windows-clang-cl/endstone_kurobridge.dll` |
-| `pnpm release:pack` | `dist-release/`：发布产物 + `SHA256SUMS.txt`（分片见下节） |
-
-Endstone 的 dll 仍不在构建链里：`pnpm release:pack -- --only endstone` 会把 dll 与 embedded 的 win-x64 运行时收进 `kurobridge-endstone-<ver>.zip`；开发期真机仍按 SOP 手动预置（R3）。
+| `pnpm build:je` | Java 编译、Spotless 与 JUnit 测试（不重跑 embed；**新克隆须先跑过 `pnpm build:jar` 或 `pnpm build:embed`，否则 JAR 不含内嵌运行时**） |
+| `pnpm release:pack` | `dist-release/`：发布产物（单平台自动带 `-<target>` 后缀）+ `SHA256SUMS.txt` |
 
 ## 嵌入式打包（embed.ts）
 
@@ -125,38 +121,29 @@ JE（Paper / Fabric）的 `linux-x64` / `linux-arm64` 由 JAR 自带，服主无
 
 ## 发布打包（release.ts）
 
-`pnpm release:pack` 把已构建产物收拢到 `dist-release/`（不触发构建；先跑对应构建步骤）。分片可单跑：
+`pnpm release:pack` 把已构建的 Paper 与 Fabric JAR 收拢到 `dist-release/` 并执行完整性与闭源件校验（不触发构建；先跑 `pnpm build:jar`）：
 
-| 分片 | 命令 | 产物 | 定位 |
-| --- | --- | --- | --- |
-| `jar` | `pnpm release:pack -- --only jar` | `kurobridge-<ver>.jar`（Paper shadowJar，内嵌 Node 三平台 + napuketto）、`kurobridge-fabric-<ver>.jar` | 正式 |
-| `lse` | `pnpm release:pack -- --only lse` | `kurobridge-lse-<ver>.zip`：`manifest.json` + `index.js` + `bin/index.mjs`（解压到 `plugins/kurobridge/`，node 运行时服主自备） | 预览 |
-| `endstone` | `pnpm release:pack -- --only endstone` | `kurobridge-endstone-<ver>.zip`：`plugins/endstone_kurobridge.dll` + `plugins/kurobridge/bin/`（`node.exe` / `index.mjs` / `NODE_LICENSE` / `manifest.json`，解压到 BDS 根） | 预览 |
-| `all` | `pnpm release:pack` | 以上全部 + `SHA256SUMS.txt` | — |
-
-- `SHA256SUMS.txt` 只覆盖本次分片的产物（`--only lse` 不会列出不存在的 JAR）。
-- `jar` / `endstone` 分片先做 embedded 清单自校验（逐文件 sha256）；`lse` 分片与 embedded 无关，跳过该校验。
-- Endstone 分发包内的 `node.exe` 是从 embedded 的 `win-x64` 取件后改名——C++ 侧 `node_runtime.cpp` 硬编码该文件名，契约不变。
-- 打包前四道校验：产物齐全非空；`embedded/manifest.json` 逐文件 sha256 与磁盘一致；JAR 必需条目（`plugin.yml` / `embedded/*`，平台条目由 manifest 派生）齐全且体积 > 30 MB；JAR 条目名不命中腾讯闭源件红线。zip 生成后回读条目名，确保分隔符为 `/`。
-
-> 预览件指 LSE / Endstone 真机联调尚未完成（见 [status.md](../status.md)）：产物结构与门禁已就绪，行为背书待补。
+- 当 `.cache/embedded-stage/manifest.json` 仅含单个目标平台（例如 `KUROBRIDGE_EMBED_TARGETS=linux-x64 pnpm build:jar`）时，输出带平台后缀的 Lean 包：
+  - `kurobridge-<ver>-<target>.jar`（Paper 及 Bukkit 系）
+  - `kurobridge-fabric-<ver>-<target>.jar`（Fabric）
+- 当清单包含多个平台时，输出无后缀的多平台合体包（本地调试用）。
+- 打包前四道校验：产物齐全非空；`embedded/manifest.json` 逐文件 sha256 与磁盘一致；JAR 必需条目（`plugin.yml` / `fabric.mod.json` / `embedded/*`，平台条目由 manifest 派生）齐全且体积 > 30 MB；JAR 条目名不命中腾讯闭源件红线。
 
 ## CI
 
-`.github/workflows/ci.yml` 四个 job（push `main` / PR）：
+`.github/workflows/ci.yml` 三个 job（push `main` / PR）：
 
 | job | runner | 命令 |
 | --- | --- | --- |
 | `ts` | ubuntu-latest | `pnpm install --frozen-lockfile` → `pnpm check && pnpm test` |
-| `java` | ubuntu-latest | mise 提供 JDK 25 → `sh ./gradlew build` |
-| `endstone` | windows-latest | `cmake --preset core && cmake --build --preset core && ctest --preset core` |
+| `java` | ubuntu-latest | mise 提供 JDK 25 → `sh ./gradlew build`（`Omni/minecraft`） |
 | `embed` | ubuntu-latest / ubuntu-24.04-arm / windows-latest | `pnpm -r build` → `KUROBRIDGE_EMBED_TARGETS=<本平台> pnpm build:embed` → `pnpm smoke:handshake` |
 
-ts job 与本地 pre-commit 同构；`pnpm check` 自含 `pnpm -r build` 首环。endstone job 只跑 portable 层，dll 轨道仍是手动 SOP。embed job 是「二进制在这个内核上真能跑」的唯一机器证据：每个 runner 只嵌自己命中的目标，跑原生闭环（矩阵与 `runtime-manifest.json` 的 `targets` 必须同步）。24.04 runner 的 glibc 是 2.39，验的是「能跑」；2.28 底线靠真机验收。
+ts job 与本地 pre-commit 同构；`pnpm check` 自含 `pnpm -r build` 首环。embed job 在同架构 runner 上只嵌本平台目标，跑原生闭环（矩阵与 `runtime-manifest.json` 的 `targets` 必须同步）。24.04 runner 的 glibc 是 2.39，验的是「能跑」；2.28 底线靠真机验收。
 
 ## 发布工作流
 
-`.github/workflows/release.yml`（推 `v*` tag 或手动 dispatch）：
+`.github/workflows/release.yml`（推 `v*` tag 或手动 dispatch）按三平台矩阵（`linux-x64` / `linux-arm64` / `win-x64`）分别在对应原生 runner 上构建单平台 Lean JAR（约 50 MB）、执行 `pnpm smoke:handshake` 并收拢上传，最终由 `publish` job 合并全部 6 份 JAR、重算 `SHA256SUMS.txt` 并发布 GitHub Release。
 
 | job | 内容 |
 | --- | --- |
