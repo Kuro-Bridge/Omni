@@ -10,7 +10,12 @@ Gradle 多模块，一个服务端 = 一个模块。Java 只做平台桥接；�
 | `:paper` | `:core`、paper-api（compileOnly）、log4j-core（compileOnly）、Jackson | `kurobridge-<version>.jar`（shadowJar；发布收拢按平台追加 `-<target>`） | Paper 及 Bukkit 系事件/命令/权限桥接 |
 | `:fabric` | `:core`、fabric-loader / fabric-api（modImplementation）、Jackson | `kurobridge-fabric-<version>.jar`（remapJar；发布收拢按平台追加 `-<target>`） | Fabric mod 薄壳 |
 
-工具链：JDK 25 编译，main 源集 `options.release = 8`（ADR-038 universal 基线：1.12.2 ~ 26.3 单 jar；`--release` 同时是 Java 9+ SE API 误用的机器门禁）；`-Xlint:all -Werror`；Spotless Palantir 2.71.0。Gradle 9.7 wrapper。
+工具链：JDK 25 编译，main 源集 `options.release = 8`（ADR-038 universal 基线：1.12.2 ~ 26.3 单 jar；`--release` 同时是 Java 9+ SE API 误用的机器门禁），`:fabric` 使用 `release = 21`；`-Xlint:all -Werror`；Spotless Palantir 2.71.0。Gradle 9.7 wrapper。
+
+## 线程契约
+
+- 游戏事件（主线程 / 异步线程）→ `NodeIpc.send*` 直调；`:core` 写锁串行，不阻塞主线程。
+- Node 请求（IPC 读取线程）→ `runTask`（Paper）/ `server.execute`（Fabric）调度回主线程；失败也必须显式回执。
 
 ## :core
 
@@ -74,6 +79,8 @@ Gradle 多模块，一个服务端 = 一个模块。Java 只做平台桥接；�
 
 ## :fabric
 
+包级设计细节（版本基线、事件映射与打包路线裁决）见 [fabric/docs/design.md](../../minecraft/fabric/docs/design.md)。
+
 生命周期与 paper 对齐：
 
 - `onInitialize`：注册事件与 `/kurobridge` 命令（均容忍无 IPC）。
@@ -92,6 +99,7 @@ Gradle 多模块，一个服务端 = 一个模块。Java 只做平台桥接；�
 
 ## 打包与运行期布局
 
+- `pnpm build:je`：`gradlew build`（编译与 `:core` / `:fabric` 单测）。
 - `pnpm build:jar`：`pnpm -r build` → `embed.ts` → `:paper:shadowJar` → `:fabric:remapJar`。
 - paper shadowJar 包含 `:core`、Jackson、`embedded/` 资源；fabric shadow 白名单只合并 `:core` + Jackson 三件，再由 loom `remapJar`。
 - JAR 安装后运行期路径（cwd = 服务器根）：

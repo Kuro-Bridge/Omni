@@ -14,5 +14,5 @@
 
 ## 文档
 
-- 家族设计与 embed 打包契约：[docs/design.md](docs/design.md)
+- 模块设计与运行期契约：[docs/modules/je.md](../docs/modules/je.md)
 - fabric 包级设计（首版）：[fabric/docs/design.md](fabric/docs/design.md)

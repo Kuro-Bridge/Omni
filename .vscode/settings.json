@@ -18,13 +18,16 @@
         "**/dist": true,
         "**/dist-release": true,
         "**/.gradle": true,
+        "**/gradle": true,
         "**/node_modules": true,
     },
     "explorer.fileNesting.enabled": true,
     "explorer.fileNesting.expand": false,
     "explorer.fileNesting.patterns": {
-        "biome.jsonc": ".editorconfig",
-        "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, .nvmrc, lefthook.yml",
+        "build.gradle.kts": "settings.gradle.kts",
+        "gradlew": "gradlew.bat, gradle.properties",
+        "biome.jsonc": ".editorconfig, .fallowrc.jsonc, vitest.config.ts",
+        "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, .nvmrc",
         "README.md": "CHANGELOG.md",
     }
 }
