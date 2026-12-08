@@ -13,6 +13,7 @@
         "**/minecraft/**/build/**": true
     },
     "files.exclude": {
+        ".fallow": true,
         "**/build": true,
         "**/.cache": true,
         "**/dist": true,
