@@ -14,6 +14,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   ts:
     name: TS（check / test）
@@ -23,17 +26,17 @@ jobs:
         working-directory: Omni
     steps:
       - name: 检出本仓（到 Omni/ 子目录）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Omni
 
       - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.6.0
 
       - name: 安装 Node（版本读 .nvmrc，启用 pnpm store 缓存）
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: Omni/.nvmrc
           cache: pnpm
@@ -50,15 +53,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 检出本仓（到 Omni/ 子目录）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Omni
 
       - name: Gradle 缓存与 wrapper 校验
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@34200a0beec884c862797c4cb3a7f0a9a0ce5c28 # v6
 
       - name: 安装 mise（不预装工具）
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
           install: false
 
@@ -84,17 +87,17 @@ jobs:
         working-directory: Omni
     steps:
       - name: 检出本仓（到 Omni/ 子目录）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Omni
 
       - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.6.0
 
       - name: 安装 Node（版本读 .nvmrc）
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: Omni/.nvmrc
           cache: pnpm
@@ -107,7 +110,7 @@ jobs:
         run: pnpm -r build
 
       - name: 缓存 node dist 与 napuketto 依赖树
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: Omni/.cache/node-dist
           key: node-dist-${{ matrix.target }}-${{ hashFiles('Omni/tooling/runtime-manifest.json', 'Omni/bridge/embedded/package.json') }}

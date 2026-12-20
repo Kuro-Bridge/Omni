@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 检出本仓（到 Omni/ 子目录）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Omni
 
@@ -72,27 +72,27 @@ jobs:
         working-directory: Omni
     steps:
       - name: 检出本仓（到 Omni/ 子目录）
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: Omni
 
       - name: 安装 pnpm 11.6.0（版本 = 根 package.json devEngines 钉版）
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.6.0
 
       - name: 安装 Node（版本读 .nvmrc）
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: Omni/.nvmrc
           cache: pnpm
           cache-dependency-path: Omni/pnpm-lock.yaml
 
       - name: Gradle 缓存与 wrapper 校验
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@34200a0beec884c862797c4cb3a7f0a9a0ce5c28 # v6
 
       - name: 安装 mise（不预装工具）
-        uses: jdx/mise-action@v5
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5
         with:
           install: false
 
@@ -112,7 +112,7 @@ jobs:
         run: pnpm release:pack
 
       - name: 上传本平台 JAR 产物
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jar-${{ matrix.target }}
           path: Omni/dist-release/*.jar
@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 取回各平台 JAR 产物
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: jar-*
           path: dist-release
