@@ -20,8 +20,8 @@
     "dependencies": {
         "@kuro-bridge/bridge-core": "workspace:*",
         "@kuro-bridge/protocol": "^1.0.0",
-        "@napuketto/cli": "0.16.0",
-        "ws": "^8.23.1"
+        "@napuketto/cli": "0.18.1",
+        "ws": "^8.23.4"
     },
     "devDependencies": {
         "@types/ws": "^8.18.2",
