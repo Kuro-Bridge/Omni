@@ -44,7 +44,7 @@ jobs:
       - id: sync
         name: 检查并同步 @kuro-bridge/protocol@latest
         run: |
-          latest=$(npm view @kuro-bridge/protocol@latest version)
+          latest=$(pnpm view @kuro-bridge/protocol@latest version)
           current=$(node -p "require('./bridge/core/node_modules/@kuro-bridge/protocol/package.json').version")
           echo "current=${current}, latest=${latest}"
           if [ "$latest" = "$current" ]; then
